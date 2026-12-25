@@ -199,6 +199,7 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     }
   }
   check(hubHtml.includes('href="privacy/"'), 'hub is missing a link to the privacy page');
+  check(hubHtml.includes('https://pca.st/episode/3612d4d6-669d-4a9f-966f-7ad694132b62'), 'hub is missing the Dick Voormekaar Podcast credit link');
   const hubLdM = hubHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   check(!!hubLdM, 'hub JSON-LD missing');
   if (hubLdM) {
