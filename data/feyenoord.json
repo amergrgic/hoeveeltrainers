@@ -525,8 +525,15 @@
    "Sipke Hulshoff",
    "pe398984",
    "2026-12",
-   null,
+   "2026-12",
    true
+  ],
+  [
+   "Pascal Jansen",
+   "pascal-jansen",
+   "2026-12",
+   null,
+   false
   ]
  ]
 }
