@@ -292,11 +292,26 @@ fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), read(path.join(SRC_DI
 fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, '404.template.html')), clubs));
 
 // sitemap + robots
-const today = new Date().toISOString().slice(0, 10);
-const urls = [`${SITE}/`, ...clubs.map((c) => `${SITE}/${c.slug}/`), `${SITE}/privacy/`];
+// lastmod comes from each club's "Bijgewerkt op <datum>." line in its source field (bumped by
+// scripts/sync.mjs when the data changes), so it reflects real content changes, not the build date.
+const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function lastmodFromSource(source) {
+  const m = String(source || '').match(/Bijgewerkt op (\d{1,2}) ([a-z]+) (\d{4})/);
+  if (!m) return null;
+  const mi = MONTHS_FULL.indexOf(m[2]);
+  if (mi === -1) return null;
+  return `${m[3]}-${String(mi + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
+}
+const clubLastmods = clubs.map((c) => lastmodFromSource(c.source)).filter(Boolean).sort();
+const hubLastmod = clubLastmods.length ? clubLastmods[clubLastmods.length - 1] : null;
+const urlEntries = [
+  { loc: `${SITE}/`, lastmod: hubLastmod },
+  ...clubs.map((c) => ({ loc: `${SITE}/${c.slug}/`, lastmod: lastmodFromSource(c.source) })),
+  { loc: `${SITE}/privacy/`, lastmod: null },
+];
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') +
+  urlEntries.map((e) => `  <url><loc>${e.loc}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}</url>`).join('\n') +
   '\n</urlset>\n');
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 
@@ -304,6 +319,12 @@ fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitema
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) {
   const src = path.join(SRC_DIR, 'assets', f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, f));
+}
+const fontsDir = path.join(SRC_DIR, 'assets', 'fonts');
+if (fs.existsSync(fontsDir)) {
+  fs.mkdirSync(path.join(DIST, 'fonts'), { recursive: true });
+  for (const f of fs.readdirSync(fontsDir)) fs.copyFileSync(path.join(fontsDir, f), path.join(DIST, 'fonts', f));
+  console.log(`copied ${fs.readdirSync(fontsDir).length} font assets`);
 }
 const iconsDir = path.join(SRC_DIR, 'assets', 'icons');
 if (fs.existsSync(iconsDir)) {
