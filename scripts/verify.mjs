@@ -97,6 +97,10 @@ check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
 check(read('src/hub.template.html').includes('site.webmanifest'), 'hub template missing manifest link');
+for (const f of ['src/page.template.html', 'src/hub.template.html', 'src/privacy.template.html', 'src/404.template.html']) {
+  check(!read(f).includes('fonts.googleapis') && !read(f).includes('fonts.gstatic'), `${f}: still references Google Fonts`);
+  check(read(f).includes('fonts.css'), `${f}: missing local fonts.css link`);
+}
 check(read('src/404.template.html').includes('/apple-touch-icon.png'), '404 template missing apple-touch-icon');
 check(existsSync(path.join(ROOT, 'scripts/freshness.mjs')), 'scripts/freshness.mjs missing');
 check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing');
@@ -122,6 +126,7 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
       check(html.includes(`../icons/favicon-${slug}.svg`) && html.includes(`../icons/apple-touch-${slug}.png`), `${p}: club icon links missing`);
+      check(html.includes('../fonts/fonts.css') && !html.includes('fonts.googleapis'), `${p}: fonts not self-hosted`);
       check(existsSync(path.join(ROOT, `dist/icons/favicon-${slug}.svg`)) && existsSync(path.join(ROOT, `dist/icons/apple-touch-${slug}.png`)), `${p}: club icon files missing`);
       const exp = EXPECT[slug];
       if (exp) {
@@ -171,6 +176,15 @@ if (existsSync(path.join(ROOT, 'dist'))) {
   for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']) {
     check(existsSync(path.join(ROOT, 'dist', f)), `missing dist/${f}`);
   }
+  check(existsSync(path.join(ROOT, 'dist/fonts/fonts.css')), 'missing dist/fonts/fonts.css');
+  if (existsSync(path.join(ROOT, 'dist/fonts/fonts.css'))) {
+    const fcss = read('dist/fonts/fonts.css');
+    const urls = [...fcss.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]);
+    check(urls.length >= 10, 'fonts.css has too few font files');
+    for (const u of urls) check(existsSync(path.join(ROOT, 'dist/fonts', u)), `missing font file ${u}`);
+    check(fcss.includes("font-family: 'Barlow Condensed'") && fcss.includes("font-family: 'Barlow'"), 'fonts.css families missing');
+  }
+  check(read('dist/index.html').includes('fonts/fonts.css') && read('dist/404.html').includes('/fonts/fonts.css'), 'pages missing fonts.css link');
   if (existsSync(path.join(ROOT, 'dist/site.webmanifest'))) {
     try {
       const mf = JSON.parse(read('dist/site.webmanifest'));
@@ -179,8 +193,26 @@ if (existsSync(path.join(ROOT, 'dist'))) {
   }
   check(read('dist/index.html').includes('href="site.webmanifest"') && read('dist/index.html').includes('href="favicon.svg"'), 'hub missing icon links');
   const sm = read('dist/sitemap.xml');
-  for (const slug of dataFiles) check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);
-  check(sm.includes('https://hoeveeltrainers.nl/privacy/'), 'sitemap missing /privacy/');
+  const MNL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  const srcDate = (src) => {
+    const m = String(src || '').match(/Bijgewerkt op (\d{1,2}) ([a-z]+) (\d{4})/);
+    const mi = m ? MNL.indexOf(m[2]) : -1;
+    return m && mi !== -1 ? `${m[3]}-${String(mi + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : null;
+  };
+  const lm = [];
+  for (const slug of dataFiles) {
+    check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);
+    const d = srcDate(clubs[slug].source);
+    check(!!d, `${slug}: cannot derive lastmod from source`);
+    if (d) {
+      lm.push(d);
+      check(sm.includes(`<loc>https://hoeveeltrainers.nl/${slug}/</loc><lastmod>${d}</lastmod>`), `${slug}: sitemap lastmod should be ${d}`);
+    }
+  }
+  lm.sort();
+  check(sm.includes(`<loc>https://hoeveeltrainers.nl/</loc><lastmod>${lm[lm.length - 1]}</lastmod>`), `hub sitemap lastmod should be ${lm[lm.length - 1]}`);
+  check(sm.includes('<loc>https://hoeveeltrainers.nl/privacy/</loc></url>'), 'privacy sitemap entry should have no lastmod');
+  check(!/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sm.split('\n').filter((l) => l.includes('privacy')).join('')), 'privacy sitemap entry has a lastmod');
 }
 
 if (fail.length) {
