@@ -60,6 +60,8 @@ for (const slug of dataFiles) {
     `${slug}: theme colours malformed`);
   check(club.theme && FLAGS.has(club.theme.flag), `${slug}: unknown theme.flag "${club.theme && club.theme.flag}"`);
   check(Array.isArray(club.stints) && club.stints.length > 0, `${slug}: stints missing`);
+  check(/Bijgewerkt op \d{1,2} (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december) \d{4}\./.test(club.source),
+    `${slug}: source must contain "Bijgewerkt op <datum>." (used by scripts/freshness.mjs)`);
   const rows = club.stints || [];
   const nameById = new Map();
   rows.forEach((r, i) => {
@@ -98,11 +100,12 @@ for (const slug of dataFiles) {
 // Template checks
 const tpl = read('src/page.template.html');
 check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
-for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}']) {
+for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}',
+  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
 for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
-                      'function explainText', 'function drawFlag', 'lang="nl"']) {
+                      'function explainText', 'function drawFlag', 'lang="nl"', 'id="faq"']) {
   check(tpl.includes(marker), `page template missing marker: ${marker}`);
 }
 const script = tpl.match(/<script>\n([\s\S]*)<\/script>/);
@@ -112,6 +115,9 @@ if (script) {
 }
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
+check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
+check(existsSync(path.join(ROOT, 'scripts/freshness.mjs')), 'scripts/freshness.mjs missing');
+check(existsSync(path.join(ROOT, '.github/workflows/freshness.yml')), 'freshness workflow missing');
 for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')"]) {
   check(tpl.includes(marker), `page template missing analytics event ${marker}`);
 }
@@ -130,6 +136,26 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes('var CLUB = '), `${p}: CLUB config not embedded`);
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
+      const exp = EXPECT[slug];
+      if (exp) {
+        check(html.includes('id="faq"') && html.includes('<h3>'), `${p}: static FAQ missing`);
+        const ldM = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+        check(!!ldM, `${p}: JSON-LD missing`);
+        if (ldM) {
+          try {
+            const ld = JSON.parse(ldM[1]);
+            const types = (ld['@graph'] || []).map((g) => g['@type']);
+            check(['FAQPage', 'WebPage', 'BreadcrumbList'].every((t) => types.includes(t)), `${p}: JSON-LD graph types wrong: ${types}`);
+            const faq = (ld['@graph'] || []).find((g) => g['@type'] === 'FAQPage');
+            check(faq && faq.mainEntity.length >= 4, `${p}: FAQPage has too few questions`);
+            const q1 = faq && faq.mainEntity[0] && faq.mainEntity[0].acceptedAnswer && faq.mainEntity[0].acceptedAnswer.text;
+            check(!!q1 && q1.includes(`${exp.people} verschillende`), `${p}: FAQ count answer wrong: ${q1}`);
+          } catch (e) { fail.push(`${p}: JSON-LD invalid: ${e.message}`); }
+        }
+        const coachCount = (html.match(/class="coach"/g) || []).length;
+        check(coachCount === exp.people, `${p}: prerendered coach list has ${coachCount} rows, expected ${exp.people}`);
+        check(html.includes(`id="numPeople">${exp.people}<`), `${p}: prerendered people count missing`);
+      }
     }
   }
   const hubHtml = read('dist/index.html');
@@ -147,6 +173,13 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     const pv = read('dist/privacy/index.html');
     check(pv.includes('Privacyverklaring') && pv.includes('geen cookies'), 'privacy page content incomplete');
     check(!pv.includes('data-website-id'), 'privacy page should not load analytics');
+  }
+  check(existsSync(path.join(ROOT, 'dist/404.html')), 'missing dist/404.html');
+  if (existsSync(path.join(ROOT, 'dist/404.html'))) {
+    const nf = read('dist/404.html');
+    check(nf.includes('404') && nf.includes('noindex'), '404 page incomplete');
+    check(!nf.includes('{{'), '404 page has unresolved tokens');
+    for (const slug of dataFiles) check(nf.includes(`href="/${slug}/"`), `404 page missing link to /${slug}/`);
   }
   const sm = read('dist/sitemap.xml');
   for (const slug of dataFiles) check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);

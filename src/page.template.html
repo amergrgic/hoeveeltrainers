@@ -225,6 +225,11 @@
   .tag--birth{border:1px solid color-mix(in srgb,var(--red) 45%,transparent);color:var(--red-dark);background:color-mix(in srgb,var(--red) 7%,transparent)}
   .coach.is-birth .idx{color:var(--red);font-weight:700}
 
+  /* faq (static, crawlable) */
+  .faq{margin-top:34px}
+  .faq h3{font-family:var(--display);font-weight:600;font-size:20px;line-height:1.15;letter-spacing:.005em;margin:16px 0 4px}
+  .faq p{margin:0 0 10px;font-size:14.5px;line-height:1.5;color:var(--ink-soft);max-width:42em;text-wrap:pretty}
+
   /* colophon */
   .colophon{margin-top:40px;padding-top:16px;border-top:2px solid var(--ink);
     font-size:13px;line-height:1.55;color:var(--muted)}
@@ -255,6 +260,7 @@
   }
 </style>
 {{ANALYTICS}}
+{{JSONLD}}
 </head>
 <body>
 <main class="page">
@@ -298,12 +304,12 @@
     <div class="today-line" id="todayLine"></div>
     <div class="score-grid" id="singleGrid">
       <div class="stat">
-        <div class="num" id="numPeople">0</div>
+        <div class="num" id="numPeople">{{NUM_PEOPLE}}</div>
         <div class="unit">{{UNIT1}}</div>
       </div>
       <div class="score-div" aria-hidden="true"></div>
       <div class="stat">
-        <div class="num num--red" id="numSpells">0</div>
+        <div class="num num--red" id="numSpells">{{NUM_SPELLS}}</div>
         <div class="unit">{{UNIT2}}</div>
       </div>
     </div>
@@ -322,7 +328,7 @@
         <div class="cmp-sub" id="cmpSubB"></div>
       </div>
     </div>
-    <p class="score-say" id="explain"></p>
+    <p class="score-say" id="explain">{{EXPLAIN_ALL}}</p>
     <p class="score-born" id="bornFact" hidden></p>
     <div class="cmp-diff" id="cmpDiff" hidden></div>
     <div class="score-foot">
@@ -357,11 +363,20 @@
       <h2 id="listTitle">{{LIST_ALL}}</h2>
       <span class="mono">oudste eerst</span>
     </div>
-    <ol class="coaches" id="coaches"></ol>
+    <ol class="coaches" id="coaches">
+{{COACHES_HTML}}
+</ol>
+  </section>
+
+  <section class="faq" id="faq" aria-label="Veelgestelde vragen">
+    <div class="sec-head">
+      <h2>Veelgestelde vragen</h2>
+    </div>
+{{FAQ_HTML}}
   </section>
 
   <footer class="colophon">
-    <p><b>Methode</b><span id="footCount"></span> Een {{ROLE}} telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. Interim-trainers en waarnemers tellen mee en zijn als zodanig gemarkeerd. De bronnen geven alleen maanden, dus bij een snelle wisseling kunnen meerdere {{ROLE_PLURAL}} dezelfde maand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
+    <p><b>Methode</b><span id="footCount">{{FOOT_COUNT}}</span> Een {{ROLE}} telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. Interim-trainers en waarnemers tellen mee en zijn als zodanig gemarkeerd. De bronnen geven alleen maanden, dus bij een snelle wisseling kunnen meerdere {{ROLE_PLURAL}} dezelfde maand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
     <p><b>Bron</b>{{SOURCE}}</p>
     <p><b>Meer</b>{{MORE}}</p>
     <p><b>Privacy</b>Je geboortedatum blijft in je browser — we slaan niets op. <a href="../privacy/">Privacyverklaring</a>.</p>

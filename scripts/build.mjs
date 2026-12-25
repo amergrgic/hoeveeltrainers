@@ -17,6 +17,25 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// ---- formatting helpers mirroring the client script (src/page.template.html) ----
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
+const NB = '\u00A0';
+const DASH = NB + '–' + NB;
+const now = new Date();
+const TODAY_M = now.getFullYear() * 12 + now.getMonth();
+const parseM = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + m - 1; };
+const fmtM = (x) => MONTHS[x % 12] + NB + Math.floor(x / 12);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const durText = (n) => {
+  if (n >= 12) { const y = Math.floor(n / 12), m = n % 12; return y + 'j' + (m ? ' ' + m + 'm' : ''); }
+  return n + 'm';
+};
+const endLabelM = (endM) => (endM > TODAY_M ? 'nu' : fmtM(endM));
+const spellMonthsM = (startM, endM) => Math.min(endM, TODAY_M) - startM + 1;
+const joinNames = (names) => (names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' en ' + names[names.length - 1]);
+const plain = (s) => String(s).replace(/\u00A0/g, ' ');
+
 const SITE_CFG = JSON.parse(read(path.join(DATA_DIR, 'site.json')));
 
 function analyticsTag() {
@@ -44,8 +63,126 @@ function counts(club) {
   return { people: ids.size, spells: club.stints.length, interim: club.stints.filter((r) => r[4]).length };
 }
 
+// Build-time model of a club, matching computeWindow() in the page script for the "all" view.
+function clubModel(club) {
+  const rows = club.stints.map((r) => ({
+    name: r[0], pid: r[1], startM: parseM(r[2]), endM: r[3] ? parseM(r[3]) : Infinity, interim: !!r[4],
+  }));
+  rows.sort((a, b) => a.startM - b.startM || (a.endM === b.endM ? 0 : a.endM - b.endM));
+  const persons = [], byPid = {};
+  rows.forEach((s) => {
+    if (!byPid[s.pid]) { byPid[s.pid] = { name: s.name, pid: s.pid, spells: [] }; persons.push(byPid[s.pid]); }
+    s.person = byPid[s.pid];
+    s.spellIndex = byPid[s.pid].spells.length;
+    byPid[s.pid].spells.push(s);
+  });
+  const current = rows.filter((s) => s.startM <= TODAY_M && s.endM >= TODAY_M).sort((a, b) => a.startM - b.startM).pop();
+  return {
+    club, rows, persons, current,
+    interim: rows.filter((s) => s.interim).length,
+    returning: persons.filter((p) => p.spells.length > 1).length,
+  };
+}
+
+function explainAll(model) {
+  const { rows, persons, interim, returning, club } = model;
+  let out = rows.length + ' periodes als ' + club.role + ', verdeeld over ' + persons.length +
+    (persons.length === 1 ? ' man' : ' mannen') + ' ' + club.sinceText + '. ';
+  if (interim) out += interim === 1 ? 'Daarvan was er 1 interim of waarnemend. ' : 'Daarvan waren er ' + interim + ' interim of waarnemend. ';
+  out += returning === 0
+    ? 'Geen van hen kwam terug voor een tweede periode.'
+    : cap(returning <= 10 ? WORDS[returning] : String(returning)) + ' van hen kwam' + (returning === 1 ? '' : 'en') + ' terug voor een extra periode.';
+  return out;
+}
+
+// Prerendered all-time coach list, identical to what render() draws for the "all" view (crawlable / no-JS).
+function coachesHtml(model) {
+  return model.persons.map((p, i) => {
+    const tags = [];
+    if (model.current && p.pid === model.current.pid) tags.push('<span class="tag tag--now">nu</span>');
+    if (p.spells.length > 1) tags.push(`<span class="tag tag--multi">${p.spells.length} periodes</span>`);
+    const meta = p.spells.map((s) => {
+      const range = s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + DASH + endLabelM(s.endM);
+      return `<span class="spell">${range} · ${durText(spellMonthsM(s.startM, s.endM))}${s.interim ? ' · interim' : ''}</span>`;
+    }).join('');
+    return `<li class="coach"><span class="idx">${('0' + (i + 1)).slice(-2)}</span><div class="name">${escapeHtml(p.name)}</div>` +
+      `<div class="tags">${tags.join('')}</div><div class="meta">${meta}</div></li>`;
+  }).join('\n');
+}
+
+function faqItems(model) {
+  const { rows, persons, current, interim, club } = model;
+  const first = rows[0];
+  const maxSpells = Math.max(...persons.map((p) => p.spells.length));
+  const top = persons.filter((p) => p.spells.length === maxSpells).map((p) => p.name);
+  const topAnswer = top.length === 1
+    ? `${top[0]} had ${maxSpells} periodes als ${club.role}.`
+    : `${joinNames(top)} hadden elk ${maxSpells} periodes als ${club.role}.`;
+  const longest = rows.slice().sort((a, b) => spellMonthsM(b.startM, b.endM) - spellMonthsM(a.startM, a.endM))[0];
+  const items = [
+    {
+      q: `Hoeveel ${club.rolePlural} heeft ${club.name} gehad?`,
+      a: `Sinds ${fmtM(first.startM)} heeft ${club.name} ${persons.length} verschillende ${club.rolePlural} gehad, samen ${rows.length} periodes. Daarvan waren er ${interim} interim of waarnemend.`,
+    },
+    {
+      q: `Wie is de huidige ${club.role} van ${club.name}?`,
+      a: current
+        ? `${current.name} is sinds ${fmtM(current.startM)} ${club.role}${current.interim ? ' (interim)' : ''}.`
+        : `Er is geen ${club.role} geregistreerd.`,
+    },
+    {
+      q: `Wie was de eerste ${club.role} van ${club.name}?`,
+      a: `${first.name} was de eerste ${club.role}, van ${fmtM(first.startM)}${DASH}${endLabelM(first.endM)}.`,
+    },
+    {
+      q: `Welke ${club.role} had de meeste periodes bij ${club.name}?`,
+      a: topAnswer,
+    },
+    {
+      q: `Wie stond het langst achtereenvolgens als ${club.role} bij ${club.name}?`,
+      a: `${longest.name} (${fmtM(longest.startM)}${DASH}${endLabelM(longest.endM)}, ${durText(spellMonthsM(longest.startM, longest.endM))}).`,
+    },
+  ];
+  return items;
+}
+
+function faqHtml(items) {
+  return items.map((it) => `    <h3>${escapeHtml(it.q)}</h3>\n    <p>${escapeHtml(it.a)}</p>`).join('\n');
+}
+
+function jsonLd(club, items) {
+  const canonical = `${SITE}/${club.slug}/`;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage', '@id': canonical + '#webpage', url: canonical, name: club.title,
+        description: club.description, inLanguage: 'nl-NL',
+        isPartOf: { '@type': 'WebSite', name: 'hoeveeltrainers.nl', url: SITE + '/' },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Alle clubs', item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: club.name, item: canonical },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: items.map((it) => ({
+          '@type': 'Question', name: plain(it.q),
+          acceptedAnswer: { '@type': 'Answer', text: plain(it.a) },
+        })),
+      },
+    ],
+  };
+  return '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
+}
+
 function renderClub(template, club, all) {
   const c = counts(club);
+  const model = clubModel(club);
+  const items = faqItems(model);
   const roleTag = `${club.name}-${club.rolePlural}`;
   const others = all.filter((o) => o.slug !== club.slug)
     .map((o) => `<a href="../${o.slug}/">${escapeHtml(o.name)}</a>`).join(' · ');
@@ -66,14 +203,21 @@ function renderClub(template, club, all) {
     UNIT1: club.unit1,
     UNIT2: club.unit2,
     BAND_ALL: `Elke periode ${club.sinceText}`,
-    LIST_ALL: `Alle ${club.rolePlural}`,
+    LIST_ALL: `Alle ${c.people} ${club.rolePlural}`,
     ROLE: club.role,
     ROLE_PLURAL: club.rolePlural,
     ROLE_TAG: roleTag,
     SOURCE: club.source,
     MORE: `${others} · <a href="../">alle clubs</a>`,
+    NUM_PEOPLE: String(c.people),
+    NUM_SPELLS: String(c.spells),
+    EXPLAIN_ALL: explainAll(model),
+    FOOT_COUNT: `${c.spells} periodes door ${c.people} ${club.rolePlural} ${club.sinceText}.`,
+    COACHES_HTML: coachesHtml(model),
+    FAQ_HTML: faqHtml(items),
+    JSONLD: jsonLd(club, items),
   };
-  const RAW = new Set(['MORE']); // pre-built HTML (links)
+  const RAW = new Set(['MORE', 'COACHES_HTML', 'FAQ_HTML', 'JSONLD']); // pre-built HTML
   let html = template;
   for (const [k, v] of Object.entries(map)) {
     html = html.split(`{{${k}}}`).join(RAW.has(k) ? v : escapeHtml(v));
@@ -105,6 +249,23 @@ function renderHub(template, all) {
   return template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag());
 }
 
+function render404(template, all) {
+  const links = all.map((club) => {
+    const c = counts(club);
+    return `    <li class="club" style="--c:${club.theme.accent}">
+      <a href="/${club.slug}/">
+        <span class="flag flag--${club.theme.flag}" aria-hidden="true"></span>
+        <span class="club-text">
+          <span class="club-name">${escapeHtml(club.name)}</span>
+          <span class="club-meta">${c.spells} periodes · ${c.people} ${escapeHtml(club.rolePlural)}</span>
+        </span>
+        <span class="club-go" aria-hidden="true">→</span>
+      </a>
+    </li>`;
+  }).join('\n');
+  return template.split('{{CLUB_LINKS}}').join(links);
+}
+
 const clubs = loadClubs();
 const pageTemplate = read(path.join(SRC_DIR, 'page.template.html'));
 const hubTemplate = read(path.join(SRC_DIR, 'hub.template.html'));
@@ -126,11 +287,8 @@ fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 fs.mkdirSync(path.join(DIST, 'privacy'), { recursive: true });
 fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), read(path.join(SRC_DIR, 'privacy.template.html')));
 
-// 404 → home
-fs.writeFileSync(path.join(DIST, '404.html'),
-  '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="robots" content="noindex">' +
-  '<meta http-equiv="refresh" content="0; url=/"><title>Niet gevonden | hoeveeltrainers.nl</title></head>' +
-  '<body><p>Deze pagina bestaat niet. <a href="/">Ga naar hoeveeltrainers.nl</a>.</p></body></html>\n');
+// styled 404 page (GitHub Pages serves dist/404.html for unknown paths)
+fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, '404.template.html')), clubs));
 
 // sitemap + robots
 const today = new Date().toISOString().slice(0, 10);
@@ -155,4 +313,4 @@ if (fs.existsSync(ogDir)) {
   console.log(`copied ${fs.readdirSync(ogDir).length} og assets`);
 }
 
-console.log(`built hub + ${clubs.length} club pages into dist/`);
+console.log(`built hub + ${clubs.length} club pages + privacy + 404 into dist/`);
