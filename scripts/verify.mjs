@@ -87,7 +87,8 @@ for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}
   check(tpl.includes(token), `page template missing token ${token}`);
 }
 for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
-                      'function explainText', 'function drawFlag', 'lang="nl"', 'id="faq"']) {
+                      'function explainText', 'function drawFlag', 'lang="nl"', 'id="faq"',
+                      'id="shareSheet"', 'id="shWhatsapp"', 'id="shX"', 'id="shFacebook"', 'id="shLinkedin"', 'id="shReddit"', 'id="shTelegram"', 'id="shEmail"', 'id="shareCopy"', 'id="shareNative"', 'function shareLinks']) {
   check(tpl.includes(marker), `page template missing marker: ${marker}`);
 }
 const script = tpl.match(/<script>\n([\s\S]*)<\/script>/);
@@ -114,7 +115,7 @@ check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing
 check(existsSync(path.join(ROOT, 'scripts/expected.json')), 'scripts/expected.json missing');
 check(existsSync(path.join(ROOT, '.github/workflows/sync.yml')), 'sync workflow missing');
 check(existsSync(path.join(ROOT, '.github/workflows/freshness.yml')), 'freshness workflow missing');
-for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')"]) {
+for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')", "track('delen-kopie')", "track('delen-' + $(id).getAttribute('data-net'))"]) {
   check(tpl.includes(marker), `page template missing analytics event ${marker}`);
 }
 

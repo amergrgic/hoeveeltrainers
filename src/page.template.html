@@ -244,6 +244,17 @@
 
   .colophon a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 
+  /* share sheet */
+  .share-preview{margin:0 0 12px;font-size:14.5px;line-height:1.45;color:var(--ink-soft);text-wrap:pretty}
+  .share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .share-net{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 12px;
+    border:1px solid var(--ink);border-radius:2px;background:var(--white);color:var(--ink);text-decoration:none;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .share-net:active{background:var(--paper-2)}
+  .share-net--wide{grid-column:1 / -1;background:var(--red);border-color:var(--red);color:#fff}
+  .share-net--wide:active{background:var(--red-dark)}
+  .share-actions{display:grid;gap:8px;margin-top:10px}
+
   /* toast */
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
     background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;
@@ -420,6 +431,29 @@
       <a class="btn btn--ghost" id="sheetSave" href="#" download>Opslaan</a>
     </div>
     <p class="sheet-note">1080 × 1920 · voor je story of status</p>
+  </div>
+</div>
+<div class="sheet" id="shareSheet" hidden>
+  <div class="sheet-back" id="shareBack"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="sheet-head">
+      <span class="mono" id="shareTitle">Deel jouw telling</span>
+      <button class="sheet-close" id="shareClose" type="button" aria-label="Sluiten">×</button>
+    </div>
+    <p class="share-preview" id="sharePreview"></p>
+    <div class="share-grid">
+      <a class="share-net share-net--wide" id="shWhatsapp" data-net="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a class="share-net" id="shX" data-net="x" target="_blank" rel="noopener noreferrer">X</a>
+      <a class="share-net" id="shFacebook" data-net="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a class="share-net" id="shLinkedin" data-net="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="share-net" id="shReddit" data-net="reddit" target="_blank" rel="noopener noreferrer">Reddit</a>
+      <a class="share-net" id="shTelegram" data-net="telegram" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a class="share-net" id="shEmail" data-net="email">E-mail</a>
+    </div>
+    <div class="share-actions">
+      <button class="btn btn--ghost" id="shareCopy" type="button">Link kopiëren</button>
+      <button class="btn btn--ghost" id="shareNative" type="button" hidden>Meer opties…</button>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -943,6 +977,7 @@
       }
       history.replaceState(null, '', u.toString());
     } catch (e) {}
+    shareLinks();
   }
 
   function tag(text, cls) {
@@ -974,16 +1009,58 @@
       toast(ok ? 'Link gekopieerd' : 'Kopiëren mislukt');
     } catch (e) { toast('Kopiëren mislukt'); }
   }
-  $('shareBtn').addEventListener('click', function () {
-    track('delen');
-    var url = location.href;
-    if (navigator.share) {
-      navigator.share({ title: document.title, text: lastShare, url: url }).catch(function () {});
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+  function copyUrl(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { toast('Link gekopieerd'); }, function () { fallbackCopy(url); });
     } else {
       fallbackCopy(url);
     }
+  }
+  // Share links for the current view (URL already carries ?born / ?born2 / ?name2 via replaceState).
+  function shareLinks() {
+    var url = location.href;
+    var enc = encodeURIComponent;
+    var text = lastShare;
+    var tail = ' — ' + CLUB.cta;
+    if (text.slice(-tail.length) === tail) text = text.slice(0, -tail.length);
+    var set = function (id, href) { var a = $(id); if (a) a.href = href; };
+    set('shWhatsapp', 'https://wa.me/?text=' + enc(text + ' ' + url));
+    set('shX', 'https://x.com/intent/post?text=' + enc(text) + '&url=' + enc(url));
+    set('shFacebook', 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url));
+    set('shLinkedin', 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url));
+    set('shReddit', 'https://www.reddit.com/submit?url=' + enc(url) + '&title=' + enc(text));
+    set('shTelegram', 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(text));
+    set('shEmail', 'mailto:?subject=' + enc('Hoeveel ' + CLUB.name + '-' + CLUB.rolePlural + ' heb jij meegemaakt?') + '&body=' + enc(text + '\n\n' + url));
+    $('sharePreview').textContent = text;
+  }
+  function openShare() {
+    shareLinks();
+    $('shareSheet').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('shareClose').focus();
+  }
+  function closeShare() {
+    if ($('shareSheet').hidden) return;
+    $('shareSheet').hidden = true;
+    document.body.style.overflow = '';
+    $('shareBtn').focus();
+  }
+  $('shareBtn').addEventListener('click', function () { track('delen'); openShare(); });
+  $('shareClose').addEventListener('click', closeShare);
+  $('shareBack').addEventListener('click', closeShare);
+  $('shareCopy').addEventListener('click', function () { track('delen-kopie'); copyUrl(location.href); });
+  if (navigator.share) {
+    $('shareNative').hidden = false;
+    $('shareNative').addEventListener('click', function () {
+      track('delen-meer');
+      navigator.share({ title: document.title, text: lastShare, url: location.href }).catch(function () {});
+    });
+  }
+  ['shWhatsapp', 'shX', 'shFacebook', 'shLinkedin', 'shReddit', 'shTelegram', 'shEmail'].forEach(function (id) {
+    $(id).addEventListener('click', function () {
+      track('delen-' + $(id).getAttribute('data-net'));
+      closeShare();
+    });
   });
 
   // ---- story image export (1080 × 1920 PNG, drawn on a canvas) ----
@@ -1306,7 +1383,8 @@
   $('sheetBack').addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!$('sheet').hidden) closeSheet();
+    if (!$('shareSheet').hidden) closeShare();
+    else if (!$('sheet').hidden) closeSheet();
     else if (!dateSheet.hidden) closeDate();
   });
 
