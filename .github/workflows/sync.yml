@@ -1,0 +1,60 @@
+name: sync
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # daily 06:00 UTC: check the sources for coach changes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check sources for coach changes
+        id: sync
+        run: |
+          set +e
+          node scripts/sync.mjs > sync.txt 2>&1
+          code=$?
+          cat sync.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Apply changes (build + verify + commit + push)
+        if: steps.sync.outputs.code == '10' || steps.sync.outputs.code == '11'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          { node scripts/build.mjs && node scripts/verify.mjs; } >> sync.txt 2>&1
+          if [ $? -ne 0 ]; then
+            echo "build/verify mislukt na sync; wijzigingen teruggedraaid" >> sync.txt
+            git checkout -- data scripts/expected.json
+            exit 1
+          fi
+          git config user.name "hoeveeltrainers-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data scripts/expected.json
+          git commit -m "chore(data): automatische trainersync"
+          git push
+          gh workflow run pages.yml -R "${{ github.repository }}"
+      - name: Report review needed
+        if: failure() || (steps.sync.outputs.code != '0' && steps.sync.outputs.code != '10')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "---" >> sync.txt
+          echo "Workflow-run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> sync.txt
+          gh label create data-check --color FBCA04 --description "Data-controle nodig" --force >/dev/null 2>&1 || true
+          num=$(gh issue list --label data-check --state open --limit 1 --json number -q '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file sync.txt
+          else
+            gh issue create --title "Data-sync: handmatige controle nodig" --label data-check --body-file sync.txt
+          fi

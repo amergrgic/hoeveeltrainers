@@ -44,16 +44,13 @@ De clubpagina's worden bij de build al gevuld (zodat crawlers en bezoekers zonde
 
 ## Data actueel houden
 
-De lopende trainers zijn in de data opgenomen (`end: null`). Zodra een club wisselt, moet `data/<club>.json` bij en de "Bijgewerkt op"-datum in het bronveld omhoog.
+De lopende trainers staan in de data (`end: null`). Bijwerken gaat automatisch:
 
-- **`node scripts/freshness.mjs`** controleert alle clubs en geeft exit 1 als er actie nodig is:
-  - "Bijgewerkt op"-datum ouder dan 75 dagen;
-  - nieuwe seizoensmaanden (juni–augustus) zonder update sinds 1 juni;
-  - een lopende interim-periode die langer dan 6 maanden duurt (dan is er vermoedelijk een vaste trainer);
-  - ontbrekende of dubbele lopende periode.
-  Met `FRESHNESS_TODAY=2027-08-01 node scripts/freshness.mjs` simuleer je een datum.
-- **`.github/workflows/freshness.yml`** draait dit op de 1e van elke maand (en met de hand via workflow_dispatch). Bij een melding opent of werkt het een GitHub-issue met label `data-check` bij, met de checklist erin.
-- Bijwerken: bronnen per club nalopen (zie "Databronnen per club"), `data/<club>.json` aanpassen, "Bijgewerkt op"-datum ophogen, `node scripts/verify.mjs && node scripts/build.mjs`, committen. `verify.mjs` weigert een bronveld zonder geldige "Bijgewerkt op <datum>."-zin.
+- **`scripts/sync.mjs`** haalt de bronnen op (feyenoordhistorie.nl, afc-ajax.info + Wikipedia, psv.nl, Wikipedia Oranje) en kijkt naar de staart van elke trainerslijst. Staat er na de laatst bekende periode een nieuwe trainer in de bron (en is de lopende periode afgesloten), dan voegt het script de periode(s) toe, sluit de vorige af, werkt de "Bijgewerkt op"-datum bij en herschrijft `scripts/expected.json`. Alleen de staart wordt aangepast; oudere historie blijft staan zoals hij is.
+- **`.github/workflows/sync.yml`** draait dit elke dag (06:00 UTC) en met de hand via workflow_dispatch. Bij wijzigingen: build + verify, commit naar `main` en de Pages-deploy wordt gestart. Faalt de controle of is de bron nog niet eenduidig (bijv. Wikipedia markeert de nieuwe trainer nog niet als interim), dan wordt er niets aangepast en opent of werkt de workflow een issue met label `data-check` bij; de volgende dag wordt het opnieuw geprobeerd.
+- Lokaal proberen: `node scripts/sync.mjs --dry-run`. Bronbestanden uit een map lezen in plaats van fetchen kan met `SYNC_FIXTURES=<map> node scripts/sync.mjs` (bestanden `feyenoord.html`, `ajax.html`, `ajax-wiki.txt`, `psv.html`, `oranje-wiki.txt`).
+- `node scripts/verify.mjs` controleert de data tegen `scripts/expected.json` (totalen, eerste en lopende periode, referentiegeboortedata).
+- Terugvaloptie: `scripts/freshness.mjs` en `.github/workflows/freshness.yml` melden maandelijks als de data te oud wordt of een interim te lang duurt — dus als de sync stil is komen te liggen.
 
 ## Privacy
 
@@ -91,6 +88,8 @@ src/404.template.html    de 404-pagina (dist/404.html)
 src/assets/              favicon + og-afbeeldingen (1200×630)
 scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots; vult ook de statische SEO-inhoud)
 scripts/verify.mjs       datacontroles, tellingen, template- en buildchecks
+scripts/sync.mjs         haalt dagelijks de bronnen op en werkt nieuwe trainers automatisch bij (via .github/workflows/sync.yml)
+scripts/expected.json    verwachte totalen en referentiegeboortedata (herschreven door sync.mjs)
 scripts/freshness.mjs    meldt verouderde data (maandelijks via .github/workflows/freshness.yml)
 dist/                    buildoutput (niet in git)
 ```
