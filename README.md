@@ -23,6 +23,21 @@ Standalone single-file mockup: enter a date of birth, get the number of Feyenoor
 - Timeline blocks on the page: red/black alternate by coach, striped = a returning coach's later spell, grey = month with no head coach on record.
 - The story image's timeline is simplified: one block per calendar year (the coach in charge at year's end), solid blocks alternating red/black, lighter tint = a returning coach's later spell.
 
+## Checks
+
+`node scripts/verify.mjs` (no dependencies) validates the inline script parses, the dataset literal is
+well-formed (61 spells, 51 people, sorted), reference counts for six fixed birth dates match, and the main
+UI markers exist. It runs in CI on every push via `.github/workflows/verify.yml`.
+
+## Updating the data
+
+The dataset is the single `var STINTS = [...]` line in `index.html`: `[name, voetbal.com person id,
+start YYYY-MM, end YYYY-MM]`, head coaches only, sorted by start. voetbal.com answers plain `curl` with
+403, so pull the table in a browser (or an extraction tool) and edit the literal by hand;
+then run `node scripts/verify.mjs` and add a sample count if a new coach changed one. Keep `end` as the
+listed/scheduled end month; the page computes "today" itself.
+
 ## Repo
 
 GitHub repo: https://github.com/amergrgic/feyenoordtrainers.
+No LICENSE chosen yet; open points are tracked in the repo's issues.
