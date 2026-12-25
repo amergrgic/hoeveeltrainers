@@ -74,6 +74,15 @@ Statusteksten delen via `?born=YYYY-MM-DD`, bijv. `/ajax/?born=1990-06-15`.
   - `CNAME` voor `www`: `amergrgic.github.io`
 - Custom domain en *Enforce HTTPS* staan in de Pages-instellingen van de repo.
 
+## Analytics
+
+- **Umami** (self-hosted, `https://analytics.amergrgic.com`), geconfigureerd in `data/site.json`:
+  `umami.src`, `umami.websiteId` (UUID van de website in Umami) en `umami.domains`.
+  Zolang `websiteId` leeg is, wordt er geen script ingeladen.
+- Eén Umami-website voor `hoeveeltrainers.nl`; de padverdeling (`/feyenoord/`, `/ajax/`, `/psv/`, `/oranje/`) geeft de cijfers per club.
+- `data-domains="hoeveeltrainers.nl"` telt alleen het productiedomein (geen lokale preview of github.io), `data-exclude-search="true"` voorkomt dat `?born=`-varianten als aparte URL's tellen, `data-do-not-track="true"` respecteert Do Not Track.
+- Custom events (geen geboortedata of persoonsgegevens): `berekening` (datum ingevuld), `verhaal` (verhaal-afbeelding gemaakt), `delen` (deelknop), `verhaal-delen` (delen vanuit het verhaal-sheet).
+
 ## Een club toevoegen
 
 1. Maak `data/<slug>.json` met dezelfde velden als de bestaande clubs (config + `stints`).

@@ -41,7 +41,13 @@ const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const pm = (s) => { const [y, mo] = s.slice(0, 7).split('-').map(Number); return y * 12 + mo - 1; };
 
-const dataFiles = readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+const dataFiles = readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json') && f !== 'site.json').map((f) => f.replace(/\.json$/, ''));
+const siteCfg = JSON.parse(read('data/site.json'));
+const umami = siteCfg.umami || {};
+check(typeof umami.src === 'string' && umami.src.startsWith('https://'), 'site.json: umami.src must be an https URL');
+check(typeof umami.domains === 'string' && umami.domains.length > 0, 'site.json: umami.domains missing');
+check(umami.websiteId === '' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(umami.websiteId),
+  `site.json: umami.websiteId is not a UUID or empty ("${umami.websiteId}")`);
 check(dataFiles.length >= 4, `expected at least 4 clubs, found ${dataFiles.length}`);
 
 const clubs = {};
@@ -92,7 +98,7 @@ for (const slug of dataFiles) {
 // Template checks
 const tpl = read('src/page.template.html');
 check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
-for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}']) {
+for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
 for (const marker of ['id="dob"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas',
@@ -105,6 +111,10 @@ if (script) {
   try { new vm.Script(script[1].replace('{{CLUB_JSON}}', 'null')); } catch (e) { fail.push('inline JS syntax error: ' + e.message); }
 }
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
+check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
+for (const marker of ['track(\'berekening\')', 'track(\'verhaal\')', 'track(\'delen\')']) {
+  check(tpl.includes(marker), `page template missing analytics event ${marker}`);
+}
 
 // Built output checks (only when dist/ exists)
 if (existsSync(path.join(ROOT, 'dist'))) {
@@ -120,6 +130,15 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes('var CLUB = '), `${p}: CLUB config not embedded`);
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
+    }
+  }
+  const hubHtml = read('dist/index.html');
+  for (const [label, h] of [['dist/index.html', hubHtml], ...dataFiles.map((s) => [`dist/${s}/index.html`, read(`dist/${s}/index.html`)])]) {
+    if (umami.websiteId) {
+      check(h.includes(`data-website-id="${umami.websiteId}"`), `${label}: Umami script missing`);
+      check(h.includes('data-domains="hoeveeltrainers.nl"'), `${label}: Umami data-domains missing`);
+    } else {
+      check(!h.includes('data-website-id'), `${label}: Umami script present without a websiteId`);
     }
   }
   const sm = read('dist/sitemap.xml');

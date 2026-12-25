@@ -203,6 +203,7 @@
     *{transition:none !important}
   }
 </style>
+{{ANALYTICS}}
 </head>
 <body>
 <main class="page">
@@ -390,6 +391,10 @@
 
   var lastShare = '';
   var lastView = null;
+  var lastTracked = '';
+  function track(name) {
+    try { if (window.umami && typeof window.umami.track === 'function') window.umami.track(name); } catch (e) {}
+  }
 
   function render() {
     var val = input.value;
@@ -552,6 +557,7 @@
     lastView = { isLife: isLife, val: val, birthM: birthM, peeps: peeps, spells: spells, returning: returning,
                  born: born, runs: runs, span: span, fromM: fromM, axisLeft: axisLeft, axisRight: axisRight };
     $('storyBtn').disabled = !isLife;
+    if (isLife && val !== lastTracked) { lastTracked = val; track('berekening'); }
     try {
       var u = new URL(location.href);
       if (isLife) u.searchParams.set('born', val); else u.searchParams.delete('born');
@@ -589,6 +595,7 @@
     } catch (e) { toast('Kopiëren mislukt'); }
   }
   $('shareBtn').addEventListener('click', function () {
+    track('delen');
     var url = location.href;
     if (navigator.share) {
       navigator.share({ title: document.title, text: lastShare, url: url }).catch(function () {});
@@ -782,11 +789,13 @@
         $('sheetImg').src = storyURL;
         $('sheetSave').href = storyURL;
         $('sheetSave').download = name;
+        track('verhaal');
         openSheet();
       }, 'image/png');
     });
   });
   $('sheetShare').addEventListener('click', function () {
+    track('verhaal-delen');
     var file = storyFile;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: document.title, text: lastShare }).catch(function () {});

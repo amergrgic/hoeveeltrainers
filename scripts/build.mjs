@@ -17,8 +17,17 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+const SITE_CFG = JSON.parse(read(path.join(DATA_DIR, 'site.json')));
+
+function analyticsTag() {
+  const u = SITE_CFG.umami || {};
+  if (!u.websiteId) return '';
+  return `<script defer src="${u.src}" data-website-id="${u.websiteId}" data-domains="${u.domains}" ` +
+    `data-exclude-search="true" data-do-not-track="true"></script>`;
+}
+
 function loadClubs() {
-  const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+  const files = fs.readdirSync(DATA_DIR).filter((f) => f.endsWith('.json') && f !== 'site.json').map((f) => f.replace(/\.json$/, ''));
   files.sort((a, b) => {
     const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
@@ -72,6 +81,7 @@ function renderClub(template, club, all) {
   // club config + data for the page script (escape < so the JSON can never close the script tag)
   const json = JSON.stringify(club).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   html = html.split('{{CLUB_JSON}}').join(json);
+  html = html.split('{{ANALYTICS}}').join(analyticsTag());
   const left = html.match(/\{\{[A-Z_]+\}\}/g);
   if (left) throw new Error(`${club.slug}: unresolved tokens ${left.join(', ')}`);
   return { html, counts: c };
@@ -92,7 +102,7 @@ function renderHub(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return template.split('{{CARDS}}').join(cards);
+  return template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag());
 }
 
 const clubs = loadClubs();
