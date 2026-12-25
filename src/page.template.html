@@ -39,6 +39,7 @@
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none !important}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{
     margin:0;background:var(--paper);color:var(--ink);
@@ -111,6 +112,34 @@
   .share-btn[disabled]{opacity:.36;cursor:default}
   .share-btn--primary{background:var(--red);border-color:var(--red);color:#fff}
   .share-btn--primary:active{background:var(--red-dark)}
+
+  /* comparison mode */
+  .cmp-toggle{display:inline-block;margin:10px 2px 0;padding:0;border:0;background:none;cursor:pointer;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--red-dark);text-decoration:underline;text-underline-offset:3px}
+  .fields--compare{display:grid;gap:10px;margin-top:10px}
+  .field--secondary .field-value{font-size:24px}
+  .name-row{display:flex;align-items:center;gap:10px}
+  .name-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .name-input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:3px;background:var(--white);
+    font-family:var(--display);font-weight:600;font-size:20px;line-height:1.1;color:var(--ink)}
+  .name-input::placeholder{color:var(--muted);font-weight:500}
+  .name-input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+  .cmp-grid{display:grid;grid-template-columns:1fr 1px 1fr;gap:14px;align-items:start;margin-top:14px}
+  .cmp-grid .num{font-size:clamp(64px,17vw,104px)}
+  .cmp-grid .unit{margin-top:10px}
+  .cmp-who{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:rgba(243,239,228,.62);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmp-sub{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:rgba(243,239,228,.62);font-variant-numeric:tabular-nums}
+  .cmp-diff{margin:14px 0 0;padding-top:11px;border-top:1px solid rgba(243,239,228,.2);
+    font-size:14.5px;line-height:1.42;color:#EDE7D8;text-wrap:pretty}
+  .cmp-diff b{color:#fff;font-weight:600}
+  .cmp-lanes{display:grid;gap:3px}
+  .cmp-lane-row{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:8px}
+  .cmp-lane-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cmp-axis2{margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted)}
+  .cmp-axis2 b{color:var(--ink-soft);font-weight:600}
 
   /* date picker sheet */
   .date-grid{display:grid;grid-template-columns:1fr 1.45fr 1.15fr;gap:10px;margin-top:2px}
@@ -235,6 +264,18 @@
     <span class="field-value is-empty" id="dobDisplay">Kies je geboortedatum</span>
   </button>
   <input id="dob" type="hidden" name="dob" value="">
+  <div class="fields--compare" id="compareFields" hidden>
+    <button class="field field--secondary" id="dob2Field" type="button" aria-haspopup="dialog" aria-controls="dateSheet">
+      <span class="field-label">Geboortedatum van iemand anders</span>
+      <span class="field-value is-empty" id="dob2Display">Kies een geboortedatum</span>
+    </button>
+    <input id="dob2" type="hidden" name="dob2" value="">
+    <div class="name-row">
+      <label class="name-label" for="name2">Naam (optioneel)</label>
+      <input class="name-input" id="name2" type="text" maxlength="24" placeholder="bijv. Papa" autocomplete="off">
+    </div>
+  </div>
+  <button class="cmp-toggle" id="cmpToggle" type="button">Vergelijken met iemand</button>
   <p class="hint" id="hint" hidden></p>
 
   <section class="score" aria-label="Uitslag">
@@ -243,7 +284,7 @@
       <span id="asOf">peildatum 24 dec 2026</span>
     </div>
     <div class="today-line" id="todayLine"></div>
-    <div class="score-grid">
+    <div class="score-grid" id="singleGrid">
       <div class="stat">
         <div class="num" id="numPeople">0</div>
         <div class="unit">{{UNIT1}}</div>
@@ -254,8 +295,24 @@
         <div class="unit">{{UNIT2}}</div>
       </div>
     </div>
+    <div class="cmp-grid" id="compareGrid" hidden>
+      <div class="stat">
+        <div class="cmp-who" id="cmpWhoA"></div>
+        <div class="num" id="cmpNumA">0</div>
+        <div class="unit">{{UNIT1}}</div>
+        <div class="cmp-sub" id="cmpSubA"></div>
+      </div>
+      <div class="score-div" aria-hidden="true"></div>
+      <div class="stat">
+        <div class="cmp-who" id="cmpWhoB"></div>
+        <div class="num num--red" id="cmpNumB">0</div>
+        <div class="unit">{{UNIT1}}</div>
+        <div class="cmp-sub" id="cmpSubB"></div>
+      </div>
+    </div>
     <p class="score-say" id="explain"></p>
     <p class="score-born" id="bornFact" hidden></p>
+    <div class="cmp-diff" id="cmpDiff" hidden></div>
     <div class="score-foot">
       <button class="share-btn share-btn--primary" id="storyBtn" type="button" disabled>Als verhaal</button>
       <button class="share-btn" id="shareBtn" type="button">Deel</button>
@@ -268,7 +325,12 @@
       <h2 id="bandTitle">{{BAND_ALL}}</h2>
     </div>
     <div class="band" id="band" role="img" aria-label=""></div>
+    <div class="cmp-lanes" id="cmpLanes" hidden>
+      <div class="cmp-lane-row"><span class="cmp-lane-label" id="laneLabelA">Jij</span><div class="lane" id="laneA" role="img" aria-label=""></div></div>
+      <div class="cmp-lane-row"><span class="cmp-lane-label" id="laneLabelB"></span><div class="lane" id="laneB" role="img" aria-label=""></div></div>
+    </div>
     <div class="axis"><span id="axisStart"></span><span id="axisEnd"></span></div>
+    <p class="cmp-axis2" id="cmpAxis2" hidden></p>
     <p class="legend">
       Wie wanneer aan het roer stond, maand voor maand.
       <span class="sw sw--a" aria-hidden="true"></span>en<span class="sw sw--b" aria-hidden="true"></span>wisselen per trainer af;
@@ -290,6 +352,7 @@
     <p><b>Methode</b><span id="footCount"></span> Een {{ROLE}} telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. Interim-trainers en waarnemers tellen mee en zijn als zodanig gemarkeerd. De bronnen geven alleen maanden, dus bij een snelle wisseling kunnen meerdere {{ROLE_PLURAL}} dezelfde maand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
     <p><b>Bron</b>{{SOURCE}}</p>
     <p><b>Meer</b>{{MORE}}</p>
+    <p><b>Privacy</b>Je geboortedatum blijft in je browser — we slaan niets op. <a href="../privacy/">Privacyverklaring</a>.</p>
   </footer>
 
 </main>
@@ -381,6 +444,7 @@
   }
 
   var input = $('dob');
+  var input2 = $('dob2'), name2 = $('name2'), compareFields = $('compareFields'), cmpToggle = $('cmpToggle');
 
   // Own date picker (dag / maand / jaar) instead of the native <input type="date"> popup.
   // Firefox/Zen's native popup wants a month/year pick before the day grid and behaves
@@ -390,6 +454,7 @@
   var MIN_YEAR = 1900, MAX_YEAR = now.getFullYear();
   var selDay = $('selDay'), selMonth = $('selMonth'), selYear = $('selYear');
   var dateSheet = $('dateSheet'), dateHint = $('dateHint'), dateOk = $('dateOk');
+  var dateTarget = input;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
@@ -427,8 +492,9 @@
     dateHint.hidden = !msg;
     dateHint.textContent = msg;
   }
-  function openDate() {
-    var v = input.value;
+  function openDate(target) {
+    dateTarget = target || input;
+    var v = dateTarget.value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
       selYear.value = v.slice(0, 4); selMonth.value = v.slice(5, 7);
       syncDays(); selDay.value = v.slice(8, 10);
@@ -444,19 +510,31 @@
     dateSheet.hidden = true;
     document.body.style.overflow = '';
   }
-  $('dobField').addEventListener('click', openDate);
+  $('dobField').addEventListener('click', function () { openDate(input); });
+  $('dob2Field').addEventListener('click', function () { openDate(input2); });
   selDay.addEventListener('change', updateOk);
   selMonth.addEventListener('change', function () { syncDays(); updateOk(); });
   selYear.addEventListener('change', function () { syncDays(); updateOk(); });
   dateOk.addEventListener('click', function () {
     if (dateOk.disabled) return;
-    input.value = selYear.value + '-' + selMonth.value + '-' + selDay.value;
+    dateTarget.value = selYear.value + '-' + selMonth.value + '-' + selDay.value;
     closeDate();
     render();
   });
   $('dateClose').addEventListener('click', closeDate);
   $('dateBack').addEventListener('click', closeDate);
   $('dateCancel').addEventListener('click', closeDate);
+
+  // comparison mode: off by default; the link below the field adds a second person
+  function setCompare(on) {
+    compareFields.hidden = !on;
+    cmpToggle.textContent = on ? 'Vergelijken met iemand · uitzetten' : 'Vergelijken met iemand';
+    if (!on) { input2.value = ''; name2.value = ''; }
+    render();
+    if (on) openDate(input2);
+  }
+  cmpToggle.addEventListener('click', function () { setCompare(compareFields.hidden); });
+  name2.addEventListener('input', render);
 
   // the head coach in charge right now = latest spell that has started and not yet ended
   var currentSpell = data.filter(function (s) { return s.startM <= TODAY_M && s.endM >= TODAY_M; })
@@ -505,8 +583,83 @@
     } catch (e) {}
   }
 
+  function ageAt(olderYMD, youngerYMD) {
+    var a = olderYMD.split('-'), b = youngerYMD.split('-');
+    var years = (+b[0]) - (+a[0]);
+    if ((+b[1]) < (+a[1]) || ((+b[1]) === (+a[1]) && (+b[2]) < (+a[2]))) years--;
+    return Math.max(0, years);
+  }
+  function joinNames(names) {
+    if (names.length <= 1) return names.join('');
+    return names.slice(0, -1).join(', ') + ' en ' + names[names.length - 1];
+  }
+  function bornSentence(list, label) {
+    if (!list.length) return '';
+    var parts = list.map(function (s) {
+      return '<b>' + esc(s.name) + '</b> <span class="nw">(' + fmtM(s.startM) + dash() + endLabel(s) + (s.interim ? ', interim' : '') + ')</span>';
+    });
+    var who = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' en ' + parts[parts.length - 1];
+    var poss = label === 'jij' ? 'jouw' : (label === 'de ander' ? 'de geboorte van de ander' : label + "'s");
+    return 'Bij ' + poss + ' geboorte ' +
+      (parts.length === 1 ? 'was ' + who + ' ' + ROLE + '.' : 'waren ' + who + ' ' + ROLE + 'en.');
+  }
+  function compareFacts(valA, valB, nameB, peepsA, peepsB, spellsA, spellsB, onlyA, onlyB, shared) {
+    var olderIsB = valB < valA;
+    var extra = olderIsB ? onlyB : onlyA;
+    var olderLower = olderIsB ? nameB : 'jij';
+    var olderCap = olderIsB ? cap(nameB) : 'Jij';
+    var youngerLower = olderIsB ? 'jij' : nameB;
+    var youngerPoss = olderIsB ? 'jouw leven' : (nameB === 'de ander' ? 'het leven van de ander' : nameB + "'s leven");
+    var out = { olderIsB: olderIsB, extra: extra.length, extraNames: extra.map(function (p) { return p.name; }) };
+    if (valA === valB) {
+      out.sentence = 'Jullie zijn op dezelfde dag geboren — precies dezelfde ' + ROLE_PL + ' dus: ' + peepsA.length + ' ' + ROLE_PL + ', ' + spellsA.length + ' periodes.';
+      out.extraLine = '';
+      return out;
+    }
+    if (!extra.length) {
+      out.sentence = 'Jullie maakten dezelfde ' + ROLE_PL + ' mee — ' + peepsA.length + ' ' + ROLE_PL + ', ' + spellsA.length + ' periodes.';
+      out.extraLine = '';
+      return out;
+    }
+    var age = ageAt(olderIsB ? valB : valA, olderIsB ? valA : valB);
+    out.sentence = olderCap + ' maakte ' + extra.length + ' ' + (extra.length === 1 ? ROLE : ROLE_PL) + ' mee die ' + youngerLower + ' nooit zag. ' +
+      'Alle ' + shared + ' ' + ROLE_PL + ' uit ' + youngerPoss + ' maakte ' + olderLower + ' ook mee — ' +
+      olderLower + ' was ' + (age === 0 ? 'nog geen jaar' : age) + ' toen ' + youngerLower + ' geboren werd.';
+    out.extraLine = '<b>Alleen ' + esc(olderLower) + ':</b> ' + esc(joinNames(out.extraNames)) + '.';
+    return out;
+  }
+  function buildLane(laneEl, laneSpells, dS, span, clampFrom) {
+    var ownerByMonth = new Array(span);
+    laneSpells.forEach(function (s) {
+      var last = Math.min(s.endM, TODAY_M);
+      for (var m = Math.max(s.startM, clampFrom); m <= last; m++) {
+        var cur = ownerByMonth[m - dS];
+        if (!cur || s.startM >= cur.startM) ownerByMonth[m - dS] = s;
+      }
+    });
+    laneEl.innerHTML = '';
+    var runs = [], i = 0;
+    while (i < span) {
+      var s = ownerByMonth[i];
+      if (!s) { i++; continue; }
+      var j = i;
+      while (j < span && ownerByMonth[j] === s) j++;
+      var seg = document.createElement('span');
+      seg.className = 'seg ' + (s.person.color % 2 ? 'seg--ink' : 'seg--red') + (s.spellIndex > 0 ? ' seg--return' : '');
+      seg.style.left = (i / span * 100).toFixed(3) + '%';
+      seg.style.width = ((j - i) / span * 100 + 0.25).toFixed(3) + '%';
+      seg.title = s.name + ' · ' + fmtM(s.startM) + dash() + endLabel(s);
+      laneEl.appendChild(seg);
+      runs.push({ s: s, i: i, j: j });
+      i = j;
+    }
+    return runs;
+  }
+
   function render() {
     var val = input.value;
+    var val2 = input2.value;
+    var compareOn = !compareFields.hidden;
     var mode = 'all', birthM = null, hint = '', hintKind = '';
 
     if (val) {
@@ -522,15 +675,17 @@
       }
     }
     var isLife = mode === 'life';
-    var fromM = isLife ? Math.max(birthM, FIRST_M) : FIRST_M;
-    var w = computeWindow(fromM);
-    var peeps = w.persons, spells = w.spells;
-    var returning = peeps.filter(function (p) { return p.spells.length > 1; }).length;
+    var nameB = (name2.value || '').trim() || 'de ander';
+    var isCompare = compareOn && isLife && !!val2 && val2 <= TODAY_YMD;
+    var birthB = isCompare ? parseM(val2.slice(0, 7)) : null;
 
     // field display
     var disp = $('dobDisplay');
     if (val) { disp.textContent = human(val); disp.classList.remove('is-empty'); }
     else { disp.textContent = 'Kies je geboortedatum'; disp.classList.add('is-empty'); }
+    var disp2 = $('dob2Display');
+    if (val2) { disp2.textContent = human(val2); disp2.classList.remove('is-empty'); }
+    else { disp2.textContent = 'Kies een geboortedatum'; disp2.classList.add('is-empty'); }
 
     // hint
     var hintEl = $('hint');
@@ -538,17 +693,57 @@
     hintEl.textContent = hint;
     hintEl.className = 'hint ' + (hintKind === 'error' ? 'hint--error' : 'hint--note');
 
+    var fromM = isLife ? Math.max(birthM, FIRST_M) : FIRST_M;
+    var w = computeWindow(fromM);
+    var peeps = w.persons, spells = w.spells;
+    var returning = peeps.filter(function (p) { return p.spells.length > 1; }).length;
+
+    var fromB = isCompare ? Math.max(birthB, FIRST_M) : null;
+    var wB = isCompare ? computeWindow(fromB) : null;
+    var peepsB = wB ? wB.persons : [], spellsB = wB ? wB.spells : [];
+    var fromU = isCompare ? Math.min(fromM, fromB) : fromM;
+    var wU = isCompare ? computeWindow(fromU) : w;
+    var peepsU = wU.persons;
+    var pidsA = {}, pidsB = {};
+    peeps.forEach(function (p) { pidsA[p.pid] = 1; });
+    peepsB.forEach(function (p) { pidsB[p.pid] = 1; });
+    var sharedCount = 0, onlyA = [], onlyB = [];
+    peepsU.forEach(function (p) {
+      var inA = !!pidsA[p.pid], inB = !!pidsB[p.pid];
+      if (inA && inB) sharedCount++;
+      else if (inA) onlyA.push(p);
+      else if (inB) onlyB.push(p);
+    });
+
     // scoreboard
-    $('scoreEyebrow').textContent = isLife ? 'In jouw leven' : 'Alle ' + ROLE_PL + ' · ' + CLUB.sinceText;
     $('asOf').textContent = 'peildatum ' + human(TODAY_YMD);
-    setNum($('numPeople'), peeps.length);
-    setNum($('numSpells'), spells.length);
-    $('explain').textContent = explainText(spells, peeps, returning, isLife);
     $('todayLine').textContent = currentSpell
       ? 'Vandaag · ' + currentSpell.name + ' · sinds ' + fmtM(currentSpell.startM).slice(0, 3) + '\u00A0' + Math.floor(currentSpell.startM / 12)
       : '';
     $('footCount').textContent = data.length + ' periodes door ' +
       Object.keys(data.reduce(function (a, s) { a[s.pid] = 1; return a; }, {})).length + ' ' + ROLE_PL + ' ' + CLUB.sinceText + '.';
+
+    $('singleGrid').hidden = isCompare;
+    $('compareGrid').hidden = !isCompare;
+    $('cmpDiff').hidden = true;
+    var facts = null;
+    if (!isCompare) {
+      $('scoreEyebrow').textContent = isLife ? 'In jouw leven' : 'Alle ' + ROLE_PL + ' · ' + CLUB.sinceText;
+      setNum($('numPeople'), peeps.length);
+      setNum($('numSpells'), spells.length);
+      $('explain').textContent = explainText(spells, peeps, returning, isLife);
+    } else {
+      facts = compareFacts(val, val2, nameB, peeps, peepsB, spells, spellsB, onlyA, onlyB, sharedCount);
+      $('scoreEyebrow').textContent = 'Jij vs ' + nameB;
+      $('cmpWhoA').textContent = 'Jij · ' + val.slice(0, 4);
+      $('cmpWhoB').textContent = nameB + ' · ' + val2.slice(0, 4);
+      setNum($('cmpNumA'), peeps.length);
+      setNum($('cmpNumB'), peepsB.length);
+      $('cmpSubA').textContent = spells.length + ' periodes';
+      $('cmpSubB').textContent = spellsB.length + ' periodes';
+      $('explain').textContent = facts.sentence;
+      if (facts.extraLine) { $('cmpDiff').hidden = false; $('cmpDiff').innerHTML = facts.extraLine; }
+    }
 
     // birth fact + birth rows
     var born = [], bornPids = {};
@@ -556,9 +751,18 @@
       born = data.filter(function (s) { return s.startM <= birthM && s.endM >= birthM; });
       born.forEach(function (s) { bornPids[s.pid] = 1; });
     }
+    var bornB = [], bornBPids = {};
+    if (isCompare) {
+      bornB = data.filter(function (s) { return s.startM <= birthB && s.endM >= birthB; });
+      bornB.forEach(function (s) { bornBPids[s.pid] = 1; });
+    }
     var bf = $('bornFact');
     if (!isLife) {
       bf.hidden = true; bf.innerHTML = '';
+    } else if (isCompare) {
+      var txt = (bornSentence(born, 'jij') + ' ' + bornSentence(bornB, nameB)).trim();
+      if (!txt) txt = 'Geen ' + ROLE + ' geregistreerd in ' + (birthM === birthB ? 'deze geboortemaand' : 'een van beide geboortemaanden') + '.';
+      bf.hidden = false; bf.innerHTML = txt;
     } else {
       bf.hidden = false;
       if (!born.length) {
@@ -575,60 +779,71 @@
       }
     }
 
-    // timeline band: one month-by-month chronicle; a month shared by two spells goes to the newer coach
-    var dS = fromM, dE = TODAY_M, span = Math.max(1, dE - dS + 1);
-    var ownerByMonth = [];
-    spells.forEach(function (s) {
-      var last = Math.min(s.endM, TODAY_M);
-      for (var m = s.startM; m <= last; m++) {
-        var cur = ownerByMonth[m - dS];
-        if (!cur || s.startM >= cur.startM) ownerByMonth[m - dS] = s;
-      }
-    });
-    var band = $('band');
-    band.innerHTML = '';
-    band.setAttribute('aria-label', spells.length + ' periodes als ' + ROLE + ' op de tijdlijn');
-    var lane = document.createElement('div');
-    lane.className = 'lane';
-    var runs = [];
-    var i = 0;
-    while (i < span) {
-      var s = ownerByMonth[i];
-      if (!s) { i++; continue; }
-      var j = i;
-      while (j < span && ownerByMonth[j] === s) j++;
-      var seg = document.createElement('span');
-      seg.className = 'seg ' + (s.person.color % 2 ? 'seg--ink' : 'seg--red') + (s.spellIndex > 0 ? ' seg--return' : '');
-      seg.style.left = (i / span * 100).toFixed(3) + '%';
-      seg.style.width = ((j - i) / span * 100 + 0.25).toFixed(3) + '%';
-      seg.title = s.name + ' · ' + fmtM(s.startM) + dash() + endLabel(s);
-      lane.appendChild(seg);
-      runs.push({ s: s, i: i, j: j });
-      i = j;
+    // timeline band
+    var dS = fromU, dE = TODAY_M, span = Math.max(1, dE - dS + 1);
+    var band = $('band'), cmpLanes = $('cmpLanes');
+    band.hidden = isCompare;
+    cmpLanes.hidden = !isCompare;
+    var runs = [], runsB = [];
+    if (!isCompare) {
+      band.innerHTML = '';
+      band.setAttribute('aria-label', spells.length + ' periodes als ' + ROLE + ' op de tijdlijn');
+      var lane = document.createElement('div');
+      lane.className = 'lane';
+      band.appendChild(lane);
+      runs = buildLane(lane, spells, dS, span, fromM);
+      $('bandTitle').textContent = isLife ? 'Jouw leven in periodes' : 'Elke periode ' + CLUB.sinceText;
+    } else {
+      runs = buildLane($('laneA'), spells, dS, span, fromM);
+      runsB = buildLane($('laneB'), spellsB, dS, span, fromB);
+      $('laneLabelA').textContent = 'Jij';
+      $('laneLabelB').textContent = nameB;
+      $('laneA').setAttribute('aria-label', 'Tijdlijn jouw leven');
+      $('laneB').setAttribute('aria-label', 'Tijdlijn ' + nameB);
+      $('bandTitle').textContent = 'Jullie leven in periodes';
     }
-    band.appendChild(lane);
-    $('bandTitle').textContent = isLife ? 'Jouw leven in periodes' : 'Elke periode ' + CLUB.sinceText;
-    var axisLeft = (isLife && birthM >= FIRST_M ? 'geboorte · ' : 'vanaf · ') + fmtM(dS);
-    var axisRight = fmtM(TODAY_M) + ' · vandaag';
+    var olderIsB = isCompare && val2 < val;
+    var axisLeft, axisRight = fmtM(TODAY_M) + ' · vandaag';
+    if (isCompare) {
+      axisLeft = (olderIsB ? 'geboorte ' + nameB : 'jouw geboorte') + ' · ' + fmtM(dS);
+    } else {
+      axisLeft = (isLife && birthM >= FIRST_M ? 'geboorte · ' : 'vanaf · ') + fmtM(dS);
+    }
     $('axisStart').textContent = axisLeft;
     $('axisEnd').textContent = axisRight;
+    var axis2 = $('cmpAxis2');
+    if (isCompare && val !== val2) {
+      axis2.hidden = false;
+      axis2.innerHTML = olderIsB
+        ? 'Jouw geboorte: <b>' + fmtM(fromM) + '</b> — alles links daarvan in de balk van ' + esc(nameB) + ' heb jij niet meegemaakt.'
+        : esc(cap(nameB)) + ' geboren: <b>' + fmtM(fromB) + '</b> — alles links daarvan in jouw balk maakte ' + esc(nameB) + ' niet mee.';
+    } else {
+      axis2.hidden = true; axis2.innerHTML = '';
+    }
 
     // list
-    $('listTitle').textContent = isLife
-      ? (peeps.length === 1 ? 'Jouw enige ' + ROLE : 'Jouw ' + peeps.length + ' ' + ROLE_PL)
-      : 'Alle ' + peeps.length + ' ' + ROLE_PL;
-
+    var listPeeps = isCompare ? peepsU : peeps;
+    if (isCompare) {
+      $('listTitle').textContent = val === val2
+        ? 'Jullie ' + listPeeps.length + ' ' + ROLE_PL
+        : (nameB === 'de ander'
+            ? 'Jij ' + peeps.length + ' · ' + nameB + ' ' + peepsB.length + ' ' + ROLE_PL
+            : 'Jouw ' + peeps.length + ' + ' + nameB + "'s " + peepsB.length + ' ' + ROLE_PL);
+    } else {
+      $('listTitle').textContent = isLife
+        ? (peeps.length === 1 ? 'Jouw enige ' + ROLE : 'Jouw ' + peeps.length + ' ' + ROLE_PL)
+        : 'Alle ' + peeps.length + ' ' + ROLE_PL;
+    }
     var ol = $('coaches');
     ol.innerHTML = '';
     var frag = document.createDocumentFragment();
-    peeps.forEach(function (p, i) {
+    listPeeps.forEach(function (p, i) {
+      var isBirthRow = bornPids[p.pid] || (isCompare && bornBPids[p.pid]);
       var li = document.createElement('li');
-      li.className = 'coach' + (bornPids[p.pid] ? ' is-birth' : '');
-
+      li.className = 'coach' + (isBirthRow ? ' is-birth' : '');
       var idx = document.createElement('span');
       idx.className = 'idx';
       idx.textContent = ('0' + (i + 1)).slice(-2);
-
       var nm = document.createElement('div');
       nm.className = 'name';
       nm.textContent = p.name;
@@ -640,36 +855,57 @@
         line.textContent = (s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + dash() + endLabel(s)) + ' · ' + durText(spellMonths(s)) + (s.interim ? ' · interim' : '');
         meta.appendChild(line);
       });
-
       var tags = document.createElement('div');
       tags.className = 'tags';
       if (currentSpell && p.pid === currentSpell.pid) tags.appendChild(tag('nu', 'tag--now'));
-      if (bornPids[p.pid]) tags.appendChild(tag('bij je geboorte', 'tag--birth'));
+      if (isCompare) {
+        if (!pidsA[p.pid]) tags.appendChild(tag('alleen ' + nameB, 'tag--multi'));
+        else if (!pidsB[p.pid]) tags.appendChild(tag('alleen jij', 'tag--multi'));
+        if (bornPids[p.pid]) tags.appendChild(tag('bij jouw geboorte', 'tag--birth'));
+        if (bornBPids[p.pid]) tags.appendChild(tag('bij geboorte van ' + nameB, 'tag--birth'));
+      } else if (bornPids[p.pid]) {
+        tags.appendChild(tag('bij je geboorte', 'tag--birth'));
+      }
       if (p.spells.length > 1) tags.appendChild(tag(p.spells.length + ' periodes', 'tag--multi'));
-
-      li.appendChild(idx);
-      li.appendChild(nm);
-      li.appendChild(tags);
-      li.appendChild(meta);
+      li.appendChild(idx); li.appendChild(nm); li.appendChild(tags); li.appendChild(meta);
       frag.appendChild(li);
     });
     ol.appendChild(frag);
 
     // announce + share text + url
-    var summary = isLife
-      ? peeps.length + ' ' + ROLE_TAG + ' in ' + spells.length + ' periodes sinds ' + human(val) + '.'
-      : 'Alle ' + peeps.length + ' ' + ROLE_TAG + ', ' + spells.length + ' periodes ' + CLUB.sinceText + '.';
+    var summary, shareText;
+    if (isCompare) {
+      summary = peeps.length + ' ' + ROLE_TAG + ' (jij) vs ' + peepsB.length + ' ' + ROLE_TAG + ' (' + nameB + '), ' + sharedCount + ' gedeeld.';
+      shareText = olderIsB
+        ? cap(nameB) + ' maakte ' + peepsB.length + ' ' + ROLE_TAG + ' mee, ik ' + peeps.length + '. Hoeveel in jouw leven? — ' + CLUB.cta
+        : 'Ik maakte ' + peeps.length + ' ' + ROLE_TAG + ' mee, ' + nameB + ' ' + peepsB.length + '. Hoeveel in jouw leven? — ' + CLUB.cta;
+    } else {
+      summary = isLife
+        ? peeps.length + ' ' + ROLE_TAG + ' in ' + spells.length + ' periodes sinds ' + human(val) + '.'
+        : 'Alle ' + peeps.length + ' ' + ROLE_TAG + ', ' + spells.length + ' periodes ' + CLUB.sinceText + '.';
+      shareText = isLife
+        ? peeps.length + ' ' + ROLE_TAG + ' (' + spells.length + ' periodes aan het roer) sinds mijn geboorte op ' + human(val) + ' — ' + CLUB.cta
+        : CLUB.name + ' had ' + peeps.length + ' ' + ROLE_PL + ' in ' + spells.length + ' periodes ' + CLUB.sinceText + '. Hoeveel in jouw leven?';
+    }
     $('announce').textContent = summary;
-    lastShare = isLife
-      ? peeps.length + ' ' + ROLE_TAG + ' (' + spells.length + ' periodes aan het roer) sinds mijn geboorte op ' + human(val) + ' — ' + CLUB.cta
-      : CLUB.name + ' had ' + peeps.length + ' ' + ROLE_PL + ' in ' + spells.length + ' periodes ' + CLUB.sinceText + '. Hoeveel in jouw leven?';
-    lastView = { isLife: isLife, val: val, birthM: birthM, peeps: peeps, spells: spells, returning: returning,
-                 born: born, runs: runs, span: span, fromM: fromM, axisLeft: axisLeft, axisRight: axisRight };
+    lastShare = shareText;
+    lastView = { isLife: isLife, isCompare: isCompare, val: val, val2: val2, nameB: nameB, birthM: birthM, birthB: birthB,
+                 peeps: peeps, spells: spells, peepsB: peepsB, spellsB: spellsB, returning: returning,
+                 sharedCount: sharedCount, onlyA: onlyA, onlyB: onlyB, olderIsB: olderIsB, facts: facts,
+                 born: born, bornB: bornB, runs: runs, runsB: runsB, span: span, fromM: fromU, axisLeft: axisLeft, axisRight: axisRight };
     $('storyBtn').disabled = !isLife;
-    if (isLife && val !== lastTracked) { lastTracked = val; track('berekening'); }
+    var trackKey = isCompare ? val + '|' + val2 : (isLife ? val : '');
+    if (trackKey && trackKey !== lastTracked) { lastTracked = trackKey; track(isCompare ? 'vergelijking' : 'berekening'); }
     try {
       var u = new URL(location.href);
       if (isLife) u.searchParams.set('born', val); else u.searchParams.delete('born');
+      if (isCompare) {
+        u.searchParams.set('born2', val2);
+        var nmVal = (name2.value || '').trim();
+        if (nmVal) u.searchParams.set('name2', nmVal); else u.searchParams.delete('name2');
+      } else {
+        u.searchParams.delete('born2'); u.searchParams.delete('name2');
+      }
       history.replaceState(null, '', u.toString());
     } catch (e) {}
   }
@@ -882,18 +1118,136 @@
     return c;
   }
 
+  function renderCompareCanvas(v) {
+    var c = document.createElement('canvas');
+    c.width = 1080; c.height = 1920;
+    var x = c.getContext('2d');
+    var PAPER = '#F3EFE4', WHITE = '#FCF9F2', INK = '#16130F', RED = CLUB.theme.accent, REDB = CLUB.theme.accentBright, MUTED = '#6B6154';
+    var COND = '"Barlow Condensed","Arial Narrow","Helvetica Neue",sans-serif';
+    var BODY = '"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif';
+    var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+    var L = 90, R = 990, W = 900;
+    function sp(t) { return t.replace(/\u00A0/g, ' '); }
+    function fit(text, startPx, maxW, weight) {
+      var sizes = [startPx, startPx - 4, startPx - 8, startPx - 12, 30, 26], fs = sizes[sizes.length - 1];
+      for (var i = 0; i < sizes.length; i++) {
+        x.font = weight + ' ' + sizes[i] + 'px ' + BODY;
+        if (x.measureText(text).width <= maxW) { fs = sizes[i]; break; }
+      }
+      x.font = weight + ' ' + fs + 'px ' + BODY;
+      return fs;
+    }
+    x.fillStyle = PAPER; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = RED; x.fillRect(0, 0, 1080, 22);
+    drawFlag(x, L, 150, 130, 86);
+    x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(L, 150, 130, 86);
+    x.fillStyle = INK; x.font = '700 36px ' + MONO;
+    drawSpaced(x, CLUB.masthead.toUpperCase(), L + 162, 192, 5, 'left');
+    x.fillStyle = MUTED; x.font = '400 28px ' + MONO;
+    drawSpaced(x, (CLUB.unit1 + ' · ' + CLUB.range).toUpperCase(), L + 162, 240, 4, 'left');
+    x.fillStyle = INK; x.fillRect(L, 290, W, 4);
+
+    // dark comparison card
+    var cy = 322, ch = 740;
+    x.fillStyle = INK; rrect(x, L, cy, W, ch, 16); x.fill();
+    x.fillStyle = 'rgba(243,239,228,.62)'; x.font = '400 26px ' + MONO;
+    drawSpaced(x, ('JIJ VS ' + v.nameB).toUpperCase(), L + 60, cy + 62, 4, 'left');
+    drawSpaced(x, 'SINDS ' + longDate(v.olderIsB ? v.val2 : v.val).toUpperCase(), R - 60, cy + 62, 4, 'right');
+    x.fillStyle = 'rgba(243,239,228,.82)'; x.font = '400 26px ' + MONO;
+    drawSpaced(x, ('JIJ · ' + v.val.slice(0, 4)).toUpperCase(), L + 60, cy + 126, 3, 'left');
+    drawSpaced(x, (v.nameB + ' · ' + v.val2.slice(0, 4)).toUpperCase(), 596, cy + 126, 3, 'left');
+    x.fillStyle = WHITE; x.font = '800 250px ' + COND; x.textAlign = 'left';
+    var nA = String(v.peeps.length), nB = String(v.peepsB.length);
+    x.fillText(nA, L + 55, cy + 356);
+    var wA = x.measureText(nA).width;
+    x.fillStyle = REDB; x.fillText(nB, 596, cy + 356);
+    var wB = x.measureText(nB).width;
+    x.fillStyle = 'rgba(243,239,228,.24)'; x.fillRect(539, cy + 160, 2, 250);
+    x.fillStyle = 'rgba(243,239,228,.82)'; x.font = '400 26px ' + MONO;
+    drawSpaced(x, CLUB.unit1.toUpperCase(), L + 55 + wA / 2, cy + 408, 4, 'center');
+    drawSpaced(x, CLUB.unit1.toUpperCase(), 596 + wB / 2, cy + 408, 4, 'center');
+    x.font = '400 24px ' + MONO; x.fillStyle = 'rgba(243,239,228,.6)'; x.textAlign = 'left';
+    x.fillText(v.spells.length + ' periodes', L + 60, cy + 452);
+    x.fillText(v.spellsB.length + ' periodes', 600, cy + 452);
+    x.fillStyle = 'rgba(243,239,228,.2)'; x.fillRect(L + 60, cy + 488, W - 120, 2);
+    x.fillStyle = '#EDE7D8'; x.font = '500 38px ' + BODY; x.textAlign = 'left';
+    wrapLines(x, v.facts ? v.facts.sentence : '', 780).slice(0, 4).forEach(function (line, i) { x.fillText(line, L + 60, cy + 548 + i * 50); });
+
+    // birth lines
+    var bornA = v.born.length ? v.born.map(function (s) { return s.name; }).join(' en ') : '—';
+    var bornB = v.bornB.length ? v.bornB.map(function (s) { return s.name; }).join(' en ') : '—';
+    var possB = v.nameB === 'de ander' ? 'de geboorte van de ander' : v.nameB + "'s";
+    x.fillStyle = INK; x.textAlign = 'left';
+    fit('Bij jouw geboorte: ' + bornA, 48, W, '600'); x.fillText('Bij jouw geboorte: ' + bornA, L, 1130);
+    fit('Bij ' + possB + ' geboorte: ' + bornB, 48, W, '600'); x.fillText('Bij ' + possB + ' geboorte: ' + bornB, L, 1188);
+
+    // two timeline lanes (year blocks, simplified like the single story)
+    var ty = 1244, th = 28, bx = L + 78, bw = W - 78;
+    function drawStrip(runs, y) {
+      x.fillStyle = 'rgba(22,19,15,.07)'; x.fillRect(bx, y, bw, th);
+      var owner = new Array(v.span);
+      runs.forEach(function (r) { for (var q = r.i; q < r.j; q++) owner[q] = r.s; });
+      var years = [], cur = null;
+      for (var mm = 0; mm < v.span; mm++) {
+        var yy = Math.floor((v.fromM + mm) / 12);
+        if (!cur || cur.y !== yy) { if (cur) years.push(cur); cur = { y: yy, a: mm, b: mm + 1, last: null }; }
+        else cur.b = mm + 1;
+        if (owner[mm]) cur.last = owner[mm];
+      }
+      if (cur) years.push(cur);
+      var strip = [];
+      years.forEach(function (yr) {
+        var s = yr.last, last = strip[strip.length - 1];
+        if (last && s && last.s === s) { last.b = yr.b; return; }
+        strip.push({ s: s, a: yr.a, b: yr.b });
+      });
+      var ci = 0;
+      strip.forEach(function (r) {
+        if (!r.s) { ci++; return; }
+        var rx = bx + (r.a / v.span) * bw, rw = Math.max(8, ((r.b - r.a) / v.span) * bw + 0.6);
+        x.save(); x.globalAlpha = r.s.spellIndex > 0 ? 0.55 : 1;
+        x.fillStyle = ci % 2 ? INK : RED; ci++;
+        x.fillRect(rx, y, rw, th); x.restore();
+      });
+    }
+    x.fillStyle = MUTED; x.font = '400 24px ' + MONO; x.textAlign = 'left';
+    x.fillText('JIJ', L, ty + 21);
+    drawStrip(v.runs, ty);
+    x.fillStyle = MUTED; x.font = '400 24px ' + MONO;
+    x.fillText(sp(cap(v.nameB)).toUpperCase().slice(0, 8), L, ty + th + 12 + 21);
+    drawStrip(v.runsB, ty + th + 12);
+    x.fillStyle = MUTED; x.font = '400 26px ' + MONO;
+    x.textAlign = 'left'; x.fillText(v.axisLeft, L, ty + 2 * th + 56);
+    x.textAlign = 'right'; x.fillText(v.axisRight, R, ty + 2 * th + 56);
+
+    // call to action
+    var by = 1424, bh = 152;
+    x.fillStyle = WHITE; x.fillRect(L, by, W, bh);
+    x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(L + 2, by + 2, W - 4, bh - 4);
+    x.fillStyle = RED; x.font = '700 30px ' + MONO;
+    drawSpaced(x, 'HOEVEEL HEB JIJ MEEGEMAAKT?', 540, by + 60, 3, 'center');
+    x.fillStyle = INK; x.font = '700 42px ' + MONO;
+    drawSpaced(x, CLUB.cta, 540, by + 118, 2, 'center');
+
+    x.fillStyle = '#5B5346'; x.font = '500 24px ' + BODY; x.textAlign = 'center';
+    x.fillText('amergrgic.com · peildatum ' + sp(fmtM(TODAY_M)), 540, 1614);
+    x.fillText(CLUB.storySource, 540, 1650);
+    x.fillStyle = RED; x.fillRect(0, 1898, 1080, 22);
+    return c;
+  }
+
   var storyURL = null, storyFile = null;
   function closeSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; }
   function openSheet() { $('sheet').hidden = false; document.body.style.overflow = 'hidden'; $('sheetClose').focus(); }
   $('storyBtn').addEventListener('click', function () {
     if (!lastView || !lastView.isLife) return;
     ensureStoryFonts().then(function () {
-      var canvas = renderStoryCanvas(lastView);
+      var canvas = lastView.isCompare ? renderCompareCanvas(lastView) : renderStoryCanvas(lastView);
       canvas.toBlob(function (blob) {
         if (!blob) { toast('Afbeelding maken mislukt'); return; }
         if (storyURL) URL.revokeObjectURL(storyURL);
         storyURL = URL.createObjectURL(blob);
-        var name = CLUB.slug + '-' + ROLE_PL + '-' + lastView.val + '.png';
+        var name = CLUB.slug + '-' + ROLE_PL + '-' + lastView.val + (lastView.isCompare ? '-vs-' + lastView.val2 : '') + '.png';
         try { storyFile = new File([blob], name, { type: 'image/png' }); } catch (e) { storyFile = null; }
         $('sheetImg').src = storyURL;
         $('sheetSave').href = storyURL;
@@ -923,8 +1277,17 @@
 
   // init
   try {
-    var q = new URLSearchParams(location.search).get('born');
+    var params = new URLSearchParams(location.search);
+    var q = params.get('born');
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) input.value = q;
+    var q2 = params.get('born2');
+    var n2 = params.get('name2');
+    if (q2 && /^\d{4}-\d{2}-\d{2}$/.test(q2)) {
+      compareFields.hidden = false;
+      cmpToggle.textContent = 'Vergelijken met iemand · uitzetten';
+      input2.value = q2;
+      if (n2) name2.value = n2.slice(0, 24);
+    }
   } catch (e) {}
   render();
 })();
