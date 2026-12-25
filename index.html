@@ -146,17 +146,16 @@
 
   /* list */
   .coaches{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-  .coach{display:grid;grid-template-columns:26px 1fr auto;gap:11px;align-items:start;
-    padding:13px 0 12px;border-bottom:1px solid var(--rule)}
-  .idx{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:7px;letter-spacing:.02em;
+  .coach{display:grid;grid-template-columns:26px 1fr auto;grid-template-areas:"idx name tags" "idx meta meta";
+    column-gap:11px;align-items:start;padding:13px 0 12px;border-bottom:1px solid var(--rule)}
+  .idx{grid-area:idx;font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:7px;letter-spacing:.02em;
     font-variant-numeric:tabular-nums}
-  .who{min-width:0}
-  .name{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.08;letter-spacing:.005em;text-wrap:pretty}
-  .meta{margin-top:4px;font-family:var(--mono);font-size:11.5px;line-height:1.55;color:var(--muted);
+  .name{grid-area:name;min-width:0;font-family:var(--display);font-weight:600;font-size:22px;line-height:1.08;letter-spacing:.005em;text-wrap:pretty}
+  .meta{grid-area:meta;margin-top:4px;font-family:var(--mono);font-size:11.5px;line-height:1.55;color:var(--muted);
     font-variant-numeric:tabular-nums}
   .spell{display:block}
   .spell + .spell{margin-top:1px}
-  .tags{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:4px}
+  .tags{grid-area:tags;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:4px}
   .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
     padding:3px 6px;border-radius:2px;white-space:nowrap;line-height:1.35}
   .tag--multi{border:1px solid var(--red);color:var(--red-dark)}
@@ -195,12 +194,12 @@
     <span class="flag" aria-hidden="true"></span>
     <span class="mast-text">
       <b>Feyenoord Rotterdam</b>
-      <span>Hoofdtrainers · 1924 — 2026</span>
+      <span>Hoofdtrainers · 1921 — 2026</span>
     </span>
   </header>
 
   <h1>Elke Feyenoord-hoofdtrainer sinds je geboortedag.</h1>
-  <p class="lede">Eén geboortedatum erin, één aantal eruit. We tellen de mannen die Feyenoord 1 trainden — assistent-trainers en keeperstrainers tellen niet mee.</p>
+  <p class="lede">Eén geboortedatum erin, één aantal eruit. We tellen alle hoofdtrainers van Feyenoord 1 sinds 1921, inclusief interim-trainers en waarnemers. Assistent-trainers en keeperstrainers tellen niet mee.</p>
 
   <label class="field" for="dob">
     <span class="field-label">Geboortedatum</span>
@@ -211,7 +210,7 @@
 
   <section class="score" aria-label="Uitslag">
     <div class="score-top">
-      <span id="scoreEyebrow">Alle hoofdtrainers · sinds 1924</span>
+      <span id="scoreEyebrow">Alle hoofdtrainers · sinds 1921</span>
       <span id="asOf">peildatum 24 dec 2026</span>
     </div>
     <div class="today-line" id="todayLine"></div>
@@ -237,7 +236,7 @@
 
   <section aria-label="Tijdlijn">
     <div class="sec-head">
-      <h2 id="bandTitle">Elke periode sinds 1924</h2>
+      <h2 id="bandTitle">Elke periode sinds 1921</h2>
     </div>
     <div class="band" id="band" role="img" aria-label=""></div>
     <div class="axis"><span id="axisStart"></span><span id="axisEnd"></span></div>
@@ -259,8 +258,8 @@
   </section>
 
   <footer class="colophon">
-    <p><b>Methode</b><span id="footCount"></span> Een hoofdtrainer telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. De bron geeft alleen maanden, dus twee trainers kunnen dezelfde wisselmaand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
-    <p><b>Bron</b>voetbal.com — Feyenoord, alle trainers (voetbal.com/teams/te736/feyenoord/all-managers). Opgehaald op 24 december 2026.</p>
+    <p><b>Methode</b><span id="footCount"></span> Een hoofdtrainer telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. Interim-trainers en waarnemers tellen mee en zijn als zodanig gemarkeerd. De bronnen geven alleen maanden, dus bij een snelle wisseling kunnen meerdere trainers dezelfde maand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
+    <p><b>Bron</b>feyenoordhistorie.nl — Trainers (periodes inclusief interim-trainers en waarnemers, gebaseerd op de Wikipedia-lijst en Delpher-krantenberichten), met persoons-id's uit voetbal.com. Bijgewerkt op 25 december 2026.</p>
   </footer>
 
 </main>
@@ -286,21 +285,21 @@
 (function () {
   'use strict';
 
-  // [name, voetbal.com person id, first month, last month] — head coaches only
-  var STINTS = [["Harry Waites","pe520063","1924-07","1925-04"],["Jack Hall","pe437228","1926-07","1929-06"],["Eddy Donaghy","pe907485","1931-07","1935-06"],["Richard Kohn","pe112688","1935-07","1939-06"],["Ferenc Molnár","pe440000","1936-07","1937-06"],["Jack Hall","pe437228","1939-07","1940-04"],["Karel Kaufman","pe497645","1940-05","1940-06"],["Kees van Dijke","pe99235","1940-07","1941-06"],["Kees Pijl","pe99537","1942-07","1946-06"],["Adriaan Koonings","pe99409","1946-07","1950-06"],["Richard Kohn","pe112688","1951-07","1952-06"],["Adriaan Koonings","pe99409","1952-07","1955-06"],["Richard Kohn","pe112688","1955-07","1956-06"],["Jaap van der Leck","pe337855","1956-07","1959-01"],["Piet de Wolf","pe640018","1959-02","1959-06"],["Jiří Sobotka","pe61404","1959-07","1961-06"],["Franz Fuchs","pe277926","1961-07","1963-06"],["Norberto Höfling","pe66916","1963-07","1964-06"],["Willy Kment","pe240371","1964-07","1967-06"],["Ben Peeters","pe357320","1967-07","1969-06"],["Ernst Happel","pe45287","1969-07","1973-04"],["Ad Zonderland","pe1025345","1973-04","1973-06"],["Wiel Coerver","pe151050","1973-07","1975-06"],["Antoni Brzeżańczyk","pe244751","1975-07","1976-03"],["Ad Zonderland","pe1025345","1976-03","1976-06"],["Vujadin Boškov","pe49705","1976-07","1978-06"],["Václav Ježek","pe101394","1978-07","1982-06"],["Hans Kraay sr.","pe73692","1982-07","1983-06"],["Thijs Libregts","pe73722","1983-07","1984-11"],["Ab Fafié","pe73633","1984-11","1986-06"],["Rinus Israël","pe59969","1986-07","1988-06"],["Rob Jacobs","pe73679","1988-07","1989-06"],["Pim Verbeek","pe25448","1989-07","1991-03"],["Gunder Bengtsson","pe163529","1989-12","1991-03"],["Wim Jansen","pe11284","1991-03","1991-06"],["Hans Dorjee","pe224621","1991-07","1992-03"],["Wim Jansen","pe11284","1992-03","1992-06"],["Willem van Hanegem","pe10859","1992-07","1995-10"],["Geert Meijer","pe133265","1995-10","1995-10"],["Arie Haan","pe43768","1995-10","1997-06"],["Leo Beenhakker","pe20934","1997-07","2000-04"],["Geert Meijer","pe133265","1997-10","1997-11"],["Bert van Marwijk","pe11294","2000-07","2004-06"],["Ruud Gullit","pe18229","2004-07","2005-05"],["Erwin Koeman","pe46193","2005-07","2007-05"],["Leo Beenhakker","pe20934","2007-05","2007-06"],["Bert van Marwijk","pe11294","2007-07","2008-07"],["Gertjan Verbeek","pe11283","2008-07","2009-01"],["Leon Vlemmings","pe11286","2009-01","2009-06"],["Mario Been","pe19384","2009-07","2011-07"],["Ronald Koeman","pe41742","2011-07","2014-06"],["Fred Rutten","pe10470","2014-07","2015-05"],["Giovanni van Bronckhorst","pe11274","2015-05","2019-06"],["Jaap Stam","pe42171","2019-07","2019-10"],["Dick Advocaat","pe25447","2019-10","2021-06"],["Arne Slot","pe24363","2021-07","2024-05"],["Brian Priske","pe6089","2024-07","2025-02"],["Pascal Bosschaart","pe1069","2025-02","2025-02"],["Robin van Persie","pe1969","2025-02","2026-06"],["Giovanni van Bronckhorst","pe11274","2026-07","2026-12"],["Sipke Hulshoff","pe398984","2026-12","2028-06"]];
+  // [naam, persoon-id, begin YYYY-MM, eind YYYY-MM of null (nog actief), interim] — alle hoofdtrainers 1921–nu
+  var STINTS = [["Bill Julian","fh413","1921-05","1922-06",false],["Harry Waites","pe520063","1924-03","1925-03",false],["Gerrit Harcksen","fh1215","1925-07","1926-06",true],["Jack Hall","pe437228","1926-10","1930-04",false],["Joseph Lamb","fh1131","1930-07","1930-08",false],["Eddy Donaghy","pe907485","1931-09","1935-06",false],["Richard Dombi","pe112688","1935-07","1939-06",false],["Jack Hall","pe437228","1939-07","1940-04",false],["Karel Kaufman","pe497645","1940-05","1940-08",true],["Theo Huizenaar","fh1135","1940-10","1941-04",true],["Kees van Dijke","pe99235","1941-04","1942-06",false],["Kees Pijl","pe99537","1942-07","1946-05",false],["Adriaan Koonings","pe99409","1946-05","1950-06",false],["Harry Topping","fh1125","1950-07","1951-06",false],["Richard Dombi","pe112688","1951-07","1952-06",false],["Adriaan Koonings","pe99409","1952-07","1955-03",false],["Richard Dombi","pe112688","1955-03","1956-06",false],["Jaap van der Leck","pe337855","1956-07","1959-02",false],["Piet de Wolf","pe640018","1959-02","1959-06",false],["Jiří Sobotka","pe61404","1959-07","1961-06",false],["Franz Fuchs","pe277926","1961-07","1963-06",false],["Norberto Höfling","pe66916","1963-07","1964-06",false],["Willy Kment","pe240371","1964-07","1967-04",false],["Ben Peeters","pe357320","1967-05","1969-06",false],["Ernst Happel","pe45287","1969-07","1973-04",false],["Ad Zonderland","pe1025345","1973-04","1973-06",true],["Wiel Coerver","pe151050","1973-07","1975-06",false],["Antoni Brzeżańczyk","pe244751","1975-07","1976-03",false],["Ad Zonderland","pe1025345","1976-03","1976-06",true],["Vujadin Boškov","pe49705","1976-07","1978-06",false],["Václav Ježek","pe101394","1978-07","1982-06",false],["Clemens Westerhof","fh1119","1980-10","1980-12",true],["Clemens Westerhof","fh1119","1981-05","1981-06",true],["Hans Kraay","pe73692","1982-07","1983-06",false],["Ab Fafié","pe73633","1982-08","1983-06",true],["Thijs Libregts","pe73722","1983-07","1984-10",false],["Ab Fafié","pe73633","1984-11","1986-06",false],["Rinus Israël","pe59969","1986-07","1988-06",false],["Rob Jacobs","pe73679","1988-07","1989-06",false],["Pim Verbeek","pe25448","1989-07","1989-12",false],["Gunder Bengtsson","pe163529","1989-12","1991-03",false],["Wim Jansen","pe11284","1991-03","1991-06",true],["Hans Dorjee","pe224621","1991-07","1992-03",false],["Wim Jansen","pe11284","1991-09","1992-01",true],["Wim Jansen","pe11284","1992-03","1992-06",true],["Willem van Hanegem","pe10859","1992-07","1995-10",false],["Geert Meijer","pe133265","1995-10","1995-10",true],["Arie Haan","pe43768","1995-10","1997-10",false],["Geert Meijer","pe133265","1997-10","1997-11",true],["Leo Beenhakker","pe20934","1997-11","2000-04",false],["Henk van Stee","fh1126","2000-04","2000-06",true],["Bert van Marwijk","pe11294","2000-07","2004-06",false],["Ruud Gullit","pe18229","2004-07","2005-06",false],["Erwin Koeman","pe46193","2005-07","2007-05",false],["Leo Beenhakker","pe20934","2007-05","2007-06",true],["Bert van Marwijk","pe11294","2007-07","2008-06",false],["Gertjan Verbeek","pe11283","2008-07","2009-01",false],["Leon Vlemmings","pe11286","2009-01","2009-06",true],["Mario Been","pe19384","2009-07","2011-07",false],["Jean-Paul van Gastel","fh741","2011-07","2011-07",true],["Leon Vlemmings","pe11286","2011-07","2011-07",true],["Ronald Koeman","pe41742","2011-07","2014-06",false],["Fred Rutten","pe10470","2014-07","2015-05",false],["Giovanni van Bronckhorst","pe11274","2015-05","2019-06",false],["Jaap Stam","pe42171","2019-07","2019-10",false],["Dick Advocaat","pe25447","2019-10","2021-06",false],["Arne Slot","pe24363","2021-07","2024-06",false],["Brian Priske","pe6089","2024-07","2025-02",false],["Pascal Bosschaart","pe1069","2025-02","2025-02",true],["Robin van Persie","pe1969","2025-02","2026-06",false],["Giovanni van Bronckhorst","pe11274","2026-07","2026-12",false],["Sipke Hulshoff","pe398984","2026-12",null,true]];
 
   var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
   var WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
   var now = new Date();
   var TODAY_M = now.getFullYear() * 12 + now.getMonth();
   var TODAY_YMD = ymd(now);
-  var FIRST_YMD = '1924-07-01';
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var data = STINTS.map(function (r) {
-    return { name: r[0], pid: r[1], startM: parseM(r[2]), endM: parseM(r[3]) };
-  }).sort(function (a, b) { return a.startM - b.startM || a.endM - b.endM; });
+    return { name: r[0], pid: r[1], startM: parseM(r[2]), endM: r[3] ? parseM(r[3]) : Infinity, interim: !!r[4] };
+  }).sort(function (a, b) { return a.startM - b.startM || (a.endM === b.endM ? 0 : a.endM - b.endM); });
   var FIRST_M = data[0].startM;
+  var FIRST_YMD = (function () { var y = Math.floor(FIRST_M / 12), mm = FIRST_M % 12 + 1; return y + '-' + (mm < 10 ? '0' : '') + mm + '-01'; })();
 
   function $(id) { return document.getElementById(id); }
   function parseM(s) { var p = s.split('-'); return (+p[0]) * 12 + (+p[1]) - 1; }
@@ -321,6 +320,14 @@
   function numWord(n) { return n <= 10 ? WORDS[n] : String(n); }
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function explainText(spells, peeps, returning, isLife) {
+    var interimCount = spells.filter(function (s) { return s.interim; }).length;
+    return spells.length + ' periodes als hoofdtrainer, verdeeld over ' + peeps.length + (peeps.length === 1 ? ' man' : ' mannen') +
+      (isLife ? ' in jouw leven. ' : ' sinds mei 1921. ') +
+      (interimCount ? (interimCount === 1 ? 'Daarvan was er 1 interim of waarnemend. ' : 'Daarvan waren er ' + interimCount + ' interim of waarnemend. ') : '') +
+      (returning === 0 ? 'Geen van hen kwam terug voor een tweede periode.'
+                       : cap(numWord(returning)) + ' van hen kwam' + (returning === 1 ? '' : 'en') + ' terug voor een extra periode.');
+  }
 
   var input = $('dob');
   input.max = TODAY_YMD;
@@ -374,7 +381,7 @@
         hintKind = 'error';
       } else if (val < FIRST_YMD) {
         mode = 'life'; birthM = parseM(val.slice(0, 7));
-        hint = 'Geboren vóór de lijst begint (juli 1924) — je leven omvat dus elke naam op de lijst.';
+        hint = 'Geboren vóór de lijst begint (' + fmtM(FIRST_M) + ') — je leven omvat dus elke naam op de lijst.';
         hintKind = 'note';
       } else {
         mode = 'life'; birthM = parseM(val.slice(0, 7));
@@ -398,20 +405,16 @@
     hintEl.className = 'hint ' + (hintKind === 'error' ? 'hint--error' : 'hint--note');
 
     // scoreboard
-    $('scoreEyebrow').textContent = isLife ? 'In jouw leven' : 'Alle hoofdtrainers · sinds 1924';
+    $('scoreEyebrow').textContent = isLife ? 'In jouw leven' : 'Alle hoofdtrainers · sinds 1921';
     $('asOf').textContent = 'peildatum ' + human(TODAY_YMD);
     setNum($('numPeople'), peeps.length);
     setNum($('numSpells'), spells.length);
-    $('explain').textContent =
-      spells.length + ' periodes als hoofdtrainer, verdeeld over ' + peeps.length + (peeps.length === 1 ? ' man' : ' mannen') +
-      (isLife ? ' in jouw leven. ' : ' sinds juli 1924. ') +
-      (returning === 0 ? 'Geen van hen kwam terug voor een tweede periode.'
-                       : cap(numWord(returning)) + ' van hen kwam' + (returning === 1 ? '' : 'en') + ' terug voor een extra periode.');
+    $('explain').textContent = explainText(spells, peeps, returning, isLife);
     $('todayLine').textContent = currentSpell
       ? 'Vandaag · ' + currentSpell.name + ' · sinds ' + fmtM(currentSpell.startM).slice(0, 3) + '\u00A0' + Math.floor(currentSpell.startM / 12)
       : '';
     $('footCount').textContent = data.length + ' periodes door ' +
-      Object.keys(data.reduce(function (a, s) { a[s.pid] = 1; return a; }, {})).length + ' hoofdtrainers sinds juli 1924.';
+      Object.keys(data.reduce(function (a, s) { a[s.pid] = 1; return a; }, {})).length + ' hoofdtrainers sinds mei 1921.';
 
     // birth fact + birth rows
     var born = [], bornPids = {};
@@ -426,11 +429,11 @@
       bf.hidden = false;
       if (!born.length) {
         bf.innerHTML = birthM < FIRST_M
-          ? 'De lijst met hoofdtrainers begint pas bij <b>Harry Waites</b> in juli 1924 — na je geboorte, dus elke naam hieronder hoort bij jouw leven.'
+          ? 'De lijst met hoofdtrainers begint pas bij <b>Bill Julian</b> in mei 1921 — na je geboorte, dus elke naam hieronder hoort bij jouw leven.'
           : 'Voor de maand waarin je geboren bent staat geen hoofdtrainer geregistreerd.';
       } else {
         var parts = born.map(function (s) {
-          return '<b>' + esc(s.name) + '</b> <span class="nw">(' + fmtM(s.startM) + dash() + endLabel(s) + ')</span>';
+          return '<b>' + esc(s.name) + '</b> <span class="nw">(' + fmtM(s.startM) + dash() + endLabel(s) + (s.interim ? ', interim' : '') + ')</span>';
         });
         bf.innerHTML = 'Je werd geboren terwijl ' +
           (parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' en ' + parts[parts.length - 1]) +
@@ -470,7 +473,7 @@
       i = j;
     }
     band.appendChild(lane);
-    $('bandTitle').textContent = isLife ? 'Jouw leven in periodes' : 'Elke periode sinds 1924';
+    $('bandTitle').textContent = isLife ? 'Jouw leven in periodes' : 'Elke periode sinds 1921';
     var axisLeft = (isLife && birthM >= FIRST_M ? 'geboorte · ' : 'vanaf · ') + fmtM(dS);
     var axisRight = fmtM(TODAY_M) + ' · vandaag';
     $('axisStart').textContent = axisLeft;
@@ -492,8 +495,6 @@
       idx.className = 'idx';
       idx.textContent = ('0' + (i + 1)).slice(-2);
 
-      var who = document.createElement('div');
-      who.className = 'who';
       var nm = document.createElement('div');
       nm.className = 'name';
       nm.textContent = p.name;
@@ -502,11 +503,9 @@
       p.spells.forEach(function (s) {
         var line = document.createElement('span');
         line.className = 'spell';
-        line.textContent = (s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + dash() + endLabel(s)) + ' · ' + durText(spellMonths(s));
+        line.textContent = (s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + dash() + endLabel(s)) + ' · ' + durText(spellMonths(s)) + (s.interim ? ' · interim' : '');
         meta.appendChild(line);
       });
-      who.appendChild(nm);
-      who.appendChild(meta);
 
       var tags = document.createElement('div');
       tags.className = 'tags';
@@ -515,8 +514,9 @@
       if (p.spells.length > 1) tags.appendChild(tag(p.spells.length + ' periodes', 'tag--multi'));
 
       li.appendChild(idx);
-      li.appendChild(who);
+      li.appendChild(nm);
       li.appendChild(tags);
+      li.appendChild(meta);
       frag.appendChild(li);
     });
     ol.appendChild(frag);
@@ -524,11 +524,11 @@
     // announce + share text + url
     var summary = isLife
       ? peeps.length + ' Feyenoord-hoofdtrainers in ' + spells.length + ' periodes sinds ' + human(val) + '.'
-      : 'Alle ' + peeps.length + ' Feyenoord-hoofdtrainers, ' + spells.length + ' periodes sinds juli 1924.';
+      : 'Alle ' + peeps.length + ' Feyenoord-hoofdtrainers, ' + spells.length + ' periodes sinds mei 1921.';
     $('announce').textContent = summary;
     lastShare = isLife
       ? peeps.length + ' Feyenoord-hoofdtrainers (' + spells.length + ' periodes aan het roer) sinds mijn geboorte op ' + human(val) + ' — feyenoordtrainers'
-      : 'Feyenoord had ' + peeps.length + ' hoofdtrainers in ' + spells.length + ' periodes sinds 1924. Hoeveel in jouw leven?';
+      : 'Feyenoord had ' + peeps.length + ' hoofdtrainers in ' + spells.length + ' periodes sinds 1921. Hoeveel in jouw leven?';
     lastView = { isLife: isLife, val: val, birthM: birthM, peeps: peeps, spells: spells, returning: returning,
                  born: born, runs: runs, span: span, fromM: fromM, axisLeft: axisLeft, axisRight: axisRight };
     $('storyBtn').disabled = !isLife;
@@ -638,7 +638,7 @@
     x.fillStyle = INK; x.font = '700 36px ' + MONO;
     drawSpaced(x, 'FEYENOORD ROTTERDAM', L + 162, 192, 5, 'left');
     x.fillStyle = MUTED; x.font = '400 28px ' + MONO;
-    drawSpaced(x, 'HOOFDTRAINERS · 1924 — 2026', L + 162, 240, 4, 'left');
+    drawSpaced(x, 'HOOFDTRAINERS · 1921 — 2026', L + 162, 240, 4, 'left');
     x.fillStyle = INK; x.fillRect(L, 290, W, 4);
 
     // dark scoreboard card
@@ -659,19 +659,17 @@
     drawSpaced(x, 'PERIODES', 600 + wSpells / 2, cy + 438, 5, 'center');
     x.fillStyle = 'rgba(243,239,228,.2)'; x.fillRect(L + 60, cy + 484, W - 120, 2);
     x.fillStyle = '#EDE7D8'; x.font = '500 38px ' + BODY; x.textAlign = 'left';
-    var say = v.spells.length + ' periodes als hoofdtrainer, verdeeld over ' + v.peeps.length + (v.peeps.length === 1 ? ' man' : ' mannen') + ' in jouw leven. ' +
-      (v.returning === 0 ? 'Geen van hen kwam terug voor een tweede periode.'
-        : cap(numWord(v.returning)) + ' van hen ' + (v.returning === 1 ? 'kwam' : 'kwamen') + ' terug voor een extra periode.');
+    var say = explainText(v.spells, v.peeps, v.returning, true);
     wrapLines(x, say, 780).slice(0, 4).forEach(function (line, i) { x.fillText(line, L + 60, cy + 546 + i * 52); });
 
     // born under
     var bornNames, bornSub = '';
     if (v.born.length) {
-      bornNames = 'Geboren onder ' + v.born.map(function (s) { return s.name; }).join(' en ');
+      bornNames = 'Geboren onder ' + v.born.map(function (s) { return s.name + (s.interim ? ' (interim)' : ''); }).join(' en ');
       bornSub = '(' + v.born.map(function (s) { return sp(fmtM(s.startM)) + ' – ' + sp(endLabel(s)); }).join(' / ') + ')';
     } else if (v.birthM < FIRST_M) {
       bornNames = 'Geboren vóór de eerste trainer op de lijst';
-      bornSub = '(de lijst begint in juli 1924)';
+      bornSub = '(de lijst begint in mei 1921)';
     } else {
       bornNames = 'Geen trainer geregistreerd in je geboortemaand';
     }
@@ -729,8 +727,9 @@
     drawSpaced(x, 'amergrgic.com/feyenoord', 540, by + 118, 2, 'center');
 
     // credit + bottom bar
-    x.fillStyle = '#5B5346'; x.font = '500 26px ' + BODY; x.textAlign = 'center';
-    x.fillText('Gemaakt door Amer Grgić · bron: voetbal.com · peildatum ' + sp(fmtM(TODAY_M)), 540, 1636);
+    x.fillStyle = '#5B5346'; x.font = '500 24px ' + BODY; x.textAlign = 'center';
+    x.fillText('Gemaakt door Amer Grgić · peildatum ' + sp(fmtM(TODAY_M)), 540, 1614);
+    x.fillText('Bron: feyenoordhistorie.nl, Wikipedia, voetbal.com', 540, 1650);
     x.fillStyle = RED; x.fillRect(0, 1898, 1080, 22);
     return c;
   }
