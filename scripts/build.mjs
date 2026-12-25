@@ -39,7 +39,7 @@ function renderClub(template, club, all) {
   const c = counts(club);
   const roleTag = `${club.name}-${club.rolePlural}`;
   const others = all.filter((o) => o.slug !== club.slug)
-    .map((o) => `<a href="/${o.slug}/">${escapeHtml(o.name)}</a>`).join(' · ');
+    .map((o) => `<a href="../${o.slug}/">${escapeHtml(o.name)}</a>`).join(' · ');
   const map = {
     TITLE: club.title,
     DESCRIPTION: club.description,
@@ -62,11 +62,12 @@ function renderClub(template, club, all) {
     ROLE_PLURAL: club.rolePlural,
     ROLE_TAG: roleTag,
     SOURCE: club.source,
-    MORE: `${others} · <a href="/">alle clubs</a>`,
+    MORE: `${others} · <a href="../">alle clubs</a>`,
   };
+  const RAW = new Set(['MORE']); // pre-built HTML (links)
   let html = template;
   for (const [k, v] of Object.entries(map)) {
-    html = html.split(`{{${k}}}`).join(escapeHtml(v));
+    html = html.split(`{{${k}}}`).join(RAW.has(k) ? v : escapeHtml(v));
   }
   // club config + data for the page script (escape < so the JSON can never close the script tag)
   const json = JSON.stringify(club).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -81,7 +82,7 @@ function renderHub(template, all) {
     const c = counts(club);
     const meta = `${c.spells} periodes · ${c.people} ${escapeHtml(club.rolePlural)} · ${club.sinceText}`;
     return `    <li class="club" style="--c:${club.theme.accent}">
-      <a href="/${club.slug}/">
+      <a href="${club.slug}/">
         <span class="flag flag--${club.theme.flag}" aria-hidden="true"></span>
         <span class="club-text">
           <span class="club-name">${escapeHtml(club.name)}</span>

@@ -111,7 +111,7 @@ if (existsSync(path.join(ROOT, 'dist'))) {
   const hub = read('dist/index.html');
   check(!hub.includes('{{'), 'dist/index.html has unresolved tokens');
   for (const slug of dataFiles) {
-    check(hub.includes(`href="/${slug}/"`), `hub is missing a link to /${slug}/`);
+    check(hub.includes(`href="${slug}/"`), `hub is missing a link to /${slug}/`);
     const p = `dist/${slug}/index.html`;
     check(existsSync(path.join(ROOT, p)), `missing built page ${p}`);
     if (existsSync(path.join(ROOT, p))) {
