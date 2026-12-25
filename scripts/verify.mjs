@@ -10,30 +10,10 @@ const fail = [];
 const check = (cond, msg) => { if (!cond) fail.push(msg); };
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 
-// Expected totals + reference counts per club, mirroring the page's rule: a period counts if it
+// Expected totals + reference counts per club live in scripts/expected.json (rewritten by
+// scripts/sync.mjs when the automatic coach sync appends a new period). Rule: a period counts if it
 // overlaps any month from birth to the fixed peildatum (2026-12); people are grouped by person id.
-const EXPECT = {
-  feyenoord: {
-    people: 58, spells: 72, interim: 20, first: ['Bill Julian', '1921-05'], ongoing: ['Sipke Hulshoff', true],
-    refs: [['1921-05-01', 58, 72, 20], ['1950-01-01', 48, 60, 17], ['1970-01-01', 38, 48, 17],
-           ['1990-06-15', 25, 32, 12], ['2000-01-01', 19, 23, 7], ['2020-01-01', 7, 7, 2]],
-  },
-  ajax: {
-    people: 61, spells: 79, interim: 21, first: ['John Kirwan', '1910-09'], ongoing: ['Míchel', false],
-    refs: [['1910-09-01', 61, 79, 21], ['1950-01-01', 52, 67, 20], ['1970-01-01', 42, 52, 19],
-           ['1990-06-15', 28, 30, 10], ['2000-01-01', 25, 27, 10], ['2020-01-01', 10, 11, 5]],
-  },
-  psv: {
-    people: 44, spells: 54, interim: 7, first: ['Kees Mijnders sr.', '1914-07'], ongoing: ['Peter Bosz', false],
-    refs: [['1914-07-01', 44, 54, 7], ['1950-01-01', 34, 43, 7], ['1970-01-01', 23, 31, 7],
-           ['1990-06-15', 19, 25, 7], ['2000-01-01', 15, 18, 6], ['2020-01-01', 5, 5, 2]],
-  },
-  oranje: {
-    people: 45, spells: 63, interim: 11, first: ['Cees van Hasselt', '1905-04'], ongoing: ['Xavi Hernández', false],
-    refs: [['1905-04-01', 45, 63, 11], ['1950-01-01', 31, 46, 7], ['1970-01-01', 24, 37, 7],
-           ['1990-06-15', 15, 21, 3], ['2000-01-01', 12, 16, 2], ['2020-01-01', 5, 6, 1]],
-  },
-};
+const EXPECT = JSON.parse(read('scripts/expected.json'));
 const FIELDS = ['slug', 'name', 'masthead', 'role', 'rolePlural', 'unit1', 'unit2', 'team', 'since', 'sinceText',
                 'range', 'h1', 'lede', 'title', 'description', 'source', 'storySource', 'cta'];
 const FLAGS = new Set(['halved', 'ajax', 'psv', 'oranje']);
@@ -117,6 +97,9 @@ check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
 check(existsSync(path.join(ROOT, 'scripts/freshness.mjs')), 'scripts/freshness.mjs missing');
+check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing');
+check(existsSync(path.join(ROOT, 'scripts/expected.json')), 'scripts/expected.json missing');
+check(existsSync(path.join(ROOT, '.github/workflows/sync.yml')), 'sync workflow missing');
 check(existsSync(path.join(ROOT, '.github/workflows/freshness.yml')), 'freshness workflow missing');
 for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')"]) {
   check(tpl.includes(marker), `page template missing analytics event ${marker}`);
