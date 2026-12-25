@@ -70,10 +70,12 @@ const SITE_CFG = JSON.parse(read(path.join(DATA_DIR, 'site.json')));
 
 // Content-Security-Policy (meta tag; GitHub Pages cannot send headers). The only external script
 // is the self-hosted Umami tracker; inline scripts must match the per-page sha256 hash.
+// frame-ancestors is deliberately omitted: it is ignored in <meta> (needs a real HTTP header,
+// which GitHub Pages cannot set) and only logs a console error.
 const CSP_BASE = "default-src 'self'; script-src 'self' https://analytics.amergrgic.com; " +
   "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; " +
   "connect-src 'self' https://analytics.amergrgic.com; manifest-src 'self'; object-src 'none'; " +
-  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "base-uri 'none'; form-action 'none'";
 const CSP_NO_SCRIPT = CSP_BASE.replace("script-src 'self' https://analytics.amergrgic.com", "script-src 'none'");
 function cspWithHash(scriptText) {
   const hash = crypto.createHash('sha256').update(scriptText).digest('base64');
