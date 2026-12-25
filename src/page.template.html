@@ -410,7 +410,9 @@
   var lastView = null;
   var lastTracked = '';
   function track(name) {
-    try { if (window.umami && typeof window.umami.track === 'function') window.umami.track(name); } catch (e) {}
+    try {
+      if (window.umami && typeof window.umami.track === 'function') window.umami.track(name, { club: CLUB.slug });
+    } catch (e) {}
   }
 
   function render() {
