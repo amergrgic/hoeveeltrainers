@@ -122,6 +122,10 @@ for (const club of clubs) {
 
 fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 
+// privacy statement (static, no analytics script)
+fs.mkdirSync(path.join(DIST, 'privacy'), { recursive: true });
+fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), read(path.join(SRC_DIR, 'privacy.template.html')));
+
 // 404 → home
 fs.writeFileSync(path.join(DIST, '404.html'),
   '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="robots" content="noindex">' +
@@ -130,7 +134,7 @@ fs.writeFileSync(path.join(DIST, '404.html'),
 
 // sitemap + robots
 const today = new Date().toISOString().slice(0, 10);
-const urls = [`${SITE}/`, ...clubs.map((c) => `${SITE}/${c.slug}/`)];
+const urls = [`${SITE}/`, ...clubs.map((c) => `${SITE}/${c.slug}/`), `${SITE}/privacy/`];
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') +

@@ -101,7 +101,7 @@ check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still conta
 for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
-for (const marker of ['id="dob"', 'id="dobField"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas',
+for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
                       'function explainText', 'function drawFlag', 'lang="nl"']) {
   check(tpl.includes(marker), `page template missing marker: ${marker}`);
 }
@@ -112,7 +112,7 @@ if (script) {
 }
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
-for (const marker of ['track(\'berekening\')', 'track(\'verhaal\')', 'track(\'delen\')']) {
+for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')"]) {
   check(tpl.includes(marker), `page template missing analytics event ${marker}`);
 }
 
@@ -141,8 +141,16 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(!h.includes('data-website-id'), `${label}: Umami script present without a websiteId`);
     }
   }
+  check(hubHtml.includes('href="privacy/"'), 'hub is missing a link to the privacy page');
+  check(existsSync(path.join(ROOT, 'dist/privacy/index.html')), 'missing built page dist/privacy/index.html');
+  if (existsSync(path.join(ROOT, 'dist/privacy/index.html'))) {
+    const pv = read('dist/privacy/index.html');
+    check(pv.includes('Privacyverklaring') && pv.includes('geen cookies'), 'privacy page content incomplete');
+    check(!pv.includes('data-website-id'), 'privacy page should not load analytics');
+  }
   const sm = read('dist/sitemap.xml');
   for (const slug of dataFiles) check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);
+  check(sm.includes('https://hoeveeltrainers.nl/privacy/'), 'sitemap missing /privacy/');
 }
 
 if (fail.length) {

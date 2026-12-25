@@ -22,6 +22,20 @@ De root (`/`) is een clubkiezer. Alles is statisch: geen backend, geen tracking,
 - **Maandprecisie.** De bronnen geven maanden (of wedstrijddata die we op maand afronden), dus bij een snelle wisseling kunnen twee trainers dezelfde maand delen. In de tijdlijn gaat zo'n maand naar de nieuwkomer; de telling laat beide periodes meewegen.
 - **Geboren vóór de eerste trainer op de lijst**: dan omvat je leven de hele lijst.
 
+## Vergelijken
+
+Standaard telt de pagina één leven (jouw geboortedatum). Met de link "Vergelijken met iemand" onder het datumveld komt er een tweede geboortedatum bij, met optioneel een naam (bijv. "Papa"; leeg = "de ander"):
+
+- Het scorebord wordt twee kolommen (jij vs de ander) met het aantal verschillende trainers en periodes per persoon, plus een zin als "Papa maakte 17 trainers mee die jij nooit zag. Alle 25 trainers uit jouw leven maakte Papa ook mee — Papa was 27 toen jij geboren werd." en een regel met de namen die alleen de oudste zag.
+- De tijdlijn krijgt twee banen (jij / de ander) op één gedeelde as vanaf de oudste geboorte; de coachlijst toont de vereniging met tags `alleen <naam>`, `bij jouw geboorte` en `bij geboorte van <naam>`.
+- URL-state: `?born=1990-06-15&born2=1963-02-11&name2=Papa` opent direct in vergelijkingsmodus; zonder `born2` blijft het de gewone enkele modus.
+- De verhaal-afbeelding heeft een vergelijkingsvariant (twee kolommen, twee tijdlijnbanen, bestandsnaam `<club>-<rol>-<datumA>-vs-<datumB>.png`).
+- Gebeurtenissen: `vergelijking-<club>` (naast `berekening-<club>`).
+
+## Privacy
+
+`/privacy/` is een statische privacyverklaring (zonder analytics-script) die uitlegt dat geboortedata en namen alleen in de browser blijven (en in de URL staan om te kunnen delen) en wat de cookieloze Umami-statistieken wel en niet meten. Elke pagina linkt ernaar in de colophon.
+
 ## Databronnen per club
 
 | Club | Bron | Aanvullingen |
@@ -46,11 +60,12 @@ De lijst staat gesorteerd op startdatum; de laatste regel heeft `null` als eind 
 ## Structuur van de repo
 
 ```
-data/                    per club: config + periodes
+data/                    per club: config + periodes (+ site.json met analytics-config)
 src/page.template.html   de clubpagina (tokens + {{CLUB_JSON}})
 src/hub.template.html    de clubkiezer op /
+src/privacy.template.html  de privacyverklaring op /privacy/
 src/assets/              favicon + og-afbeeldingen (1200×630)
-scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, sitemap, robots, 404)
+scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, sitemap, robots, 404)
 scripts/verify.mjs       datacontroles, tellingen en templatechecks
 dist/                    buildoutput (niet in git)
 ```
