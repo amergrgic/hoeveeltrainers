@@ -86,7 +86,7 @@ src/hub.template.html    de clubkiezer op /
 src/privacy.template.html  de privacyverklaring op /privacy/
 src/404.template.html    de 404-pagina (dist/404.html)
 src/assets/              favicon.svg/.ico + apple-touch-icon + site.webmanifest, per-club vlag-iconen in icons/, og-afbeeldingen (1200×630), self-hosted Barlow/Barlow Condensed in fonts/ (latin + latin-ext, gesubset met pyftsubset, OFL; @font-face wordt in de pagina's geïnlined)
-scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots; vult ook de statische SEO-inhoud)
+scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots, app.<hash>.js; vult ook de statische SEO-inhoud)
 scripts/verify.mjs       datacontroles, tellingen, template- en buildchecks
 scripts/sync.mjs         haalt dagelijks de bronnen op en werkt nieuwe trainers automatisch bij (via .github/workflows/sync.yml)
 scripts/expected.json    verwachte totalen en referentiegeboortedata (herschreven door sync.mjs)

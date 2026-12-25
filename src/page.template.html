@@ -423,12 +423,13 @@
 <div class="toast" id="toast" role="status"></div>
 <noscript><p style="max-width:640px;margin:0 auto;padding:16px 20px;font-family:sans-serif">Deze pagina heeft JavaScript nodig om de {{ROLE_PLURAL}} te tellen.</p></noscript>
 
+<script>window.CLUB = {{CLUB_JSON}};</script>
 <script>
 (function () {
   'use strict';
 
   // clubconfig + [naam, persoon-id, begin YYYY-MM, eind YYYY-MM of null (nog actief), interim]
-  var CLUB = {{CLUB_JSON}};
+  var CLUB = window.CLUB;
   var STINTS = CLUB.stints;
   var ROLE = CLUB.role, ROLE_PL = CLUB.rolePlural, ROLE_TAG = CLUB.name + '-' + CLUB.rolePlural;
 
@@ -585,7 +586,10 @@
   }
 
   function setNum(node, target) {
-    var from = Number(node.getAttribute('data-v'));
+    // First render (no data-v yet): jump straight to the target so the prerendered "all" number
+    // never flashes; later changes animate from the previous value.
+    var hasPrev = node.hasAttribute('data-v');
+    var from = hasPrev ? Number(node.getAttribute('data-v')) : target;
     node.setAttribute('data-v', target);
     if (!isFinite(from) || from === target || REDUCED || !window.requestAnimationFrame) {
       node.textContent = target;
