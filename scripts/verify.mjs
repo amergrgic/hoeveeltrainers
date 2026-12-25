@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = [];
@@ -50,6 +51,7 @@ for (const slug of dataFiles) {
       YM.test(r[2]) && (r[3] === null || (YM.test(r[3]) && r[2] <= r[3])) && typeof r[4] === 'boolean';
     check(ok, `${slug}: row ${i} malformed: ${JSON.stringify(r)}`);
     if (!ok) return;
+    if (ok) check(r[0].length <= 60 && !/[<>\u0000-\u001f]/.test(r[0]), `${slug}: row ${i} name has invalid characters or is too long: ${JSON.stringify(r[0])}`);
     if (nameById.has(r[1])) check(nameById.get(r[1]) === r[0], `${slug}: id ${r[1]} has two names`);
     else nameById.set(r[1], r[0]);
   });
@@ -81,7 +83,7 @@ for (const slug of dataFiles) {
 const tpl = read('src/page.template.html');
 check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
 for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}',
-  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}', '{{SLUG}}']) {
+  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}', '{{SLUG}}', '{{CSP}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
 for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
@@ -95,6 +97,9 @@ if (script) {
 }
 check(tpl.includes('<script>window.CLUB = {{CLUB_JSON}};</script>'), 'page template: CLUB data script missing');
 check(tpl.includes('var CLUB = window.CLUB;'), 'page template: app script must read window.CLUB');
+check(tpl.includes('esc(label) + "\'s"'), 'page template: bornSentence must escape the comparison name');
+check(tpl.includes('http-equiv="Content-Security-Policy"'), 'page template missing CSP meta');
+check(tpl.includes('name="referrer"'), 'page template missing referrer meta');
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
@@ -142,6 +147,20 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes(`../icons/favicon-${slug}.svg`) && html.includes(`../icons/apple-touch-${slug}.png`), `${p}: club icon links missing`);
       check(html.includes("url('../fonts/barlow-400-latin.woff2')") && html.includes('@font-face') && !html.includes('fonts.googleapis'), `${p}: inline @font-face missing`);
       check(!html.includes('fonts.css" rel="stylesheet"'), `${p}: fonts.css still loaded as separate stylesheet`);
+      const cspM = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+      check(!!cspM, `${p}: CSP meta missing`);
+      if (cspM) {
+        const inlineM = html.match(/<script>(window\.CLUB = [\s\S]*?)<\/script>/);
+        check(!!inlineM, `${p}: inline CLUB script missing for CSP hash`);
+        if (inlineM) {
+          const hash = crypto.createHash('sha256').update(inlineM[1]).digest('base64');
+          check(cspM[1].includes(`'sha256-${hash}'`), `${p}: CSP hash does not match inline CLUB script`);
+        }
+        const ss = (cspM[1].match(/script-src[^;]*/) || [''])[0];
+        check(ss.includes("'self'") && ss.includes('https://analytics.amergrgic.com') && ss.includes("'sha256-") && !ss.includes('unsafe-inline'), `${p}: CSP script-src wrong: ${ss}`);
+        check(cspM[1].includes("object-src 'none'") && cspM[1].includes("base-uri 'none'"), `${p}: CSP missing hardening directives`);
+      }
+      check(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'), `${p}: referrer meta missing`);
       check(html.includes('<style>') && html.includes('--paper:') && html.includes('.coach{'), `${p}: CSS minification broke styles`);
       check(!/<style>[\s\S]*?\/\*/.test(html), `${p}: CSS comments left in output`);
       check(existsSync(path.join(ROOT, `dist/icons/favicon-${slug}.svg`)) && existsSync(path.join(ROOT, `dist/icons/apple-touch-${slug}.png`)), `${p}: club icon files missing`);
@@ -211,6 +230,14 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     } catch (e) { fail.push('site.webmanifest invalid: ' + e.message); }
   }
   check(read('dist/index.html').includes('href="site.webmanifest"') && read('dist/index.html').includes('href="favicon.svg"'), 'hub missing icon links');
+  const hubCsp = (read('dist/index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
+  check(hubCsp.includes("script-src 'self' https://analytics.amergrgic.com;") && !hubCsp.includes('sha256-'), 'hub CSP wrong');
+  for (const [label, file] of [['privacy', 'dist/privacy/index.html'], ['404', 'dist/404.html']]) {
+    const h = read(file);
+    check(h.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'), `${label} referrer meta missing`);
+    const c = (h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
+    check(c.includes("script-src 'none'"), `${label} CSP should disable scripts`);
+  }
   const sm = read('dist/sitemap.xml');
   const MNL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   const srcDate = (src) => {

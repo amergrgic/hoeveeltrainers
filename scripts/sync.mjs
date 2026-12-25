@@ -338,6 +338,11 @@ function analyzeClub(club, parsed) {
     if (!s.name || !/^\d{4}-(0[1-9]|1[0-2])$/.test(s.start)) {
       report.status = 'review'; report.notes.push(`kon nieuwe periode niet goed lezen: ${JSON.stringify(s)}`); return report;
     }
+    const nm = String(s.name).replace(/\s+/g, ' ').trim();
+    if (nm.length < 2 || nm.length > 60 || /[<>\u0000-\u001f\u007f]/.test(nm)) {
+      report.status = 'review'; report.notes.push(`naam uit de bron ziet er niet goed uit: ${JSON.stringify(s.name)}`); return report;
+    }
+    s.name = nm;
     if (s.interim === null || s.interim === undefined) {
       report.status = 'review';
       report.notes.push(`interim-status van nieuwe ${club.role} ${s.name} staat nog niet in de bron (Wikipedia nog niet bijgewerkt?) — volgende run opnieuw`);
