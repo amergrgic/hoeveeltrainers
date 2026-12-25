@@ -499,7 +499,9 @@
   var lastTracked = '';
   function track(name) {
     try {
-      if (window.umami && typeof window.umami.track === 'function') window.umami.track(name, { club: CLUB.slug });
+      if (window.umami && typeof window.umami.track === 'function') {
+        window.umami.track(name + '-' + CLUB.slug, { club: CLUB.slug });
+      }
     } catch (e) {}
   }
 
