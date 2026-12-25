@@ -353,6 +353,23 @@
   var input = $('dob');
   input.max = TODAY_YMD;
 
+  // Open the native date picker on click in every browser. Chrome/Safari do this on their own,
+  // but Firefox (and Zen) only focus an <input type="date"> on a plain click and wait for the
+  // calendar icon; the input is transparent and stretched over the whole field, so without this
+  // the field looks dead on Firefox desktop.
+  input.addEventListener('click', function () {
+    if (typeof input.showPicker === 'function') {
+      try { input.showPicker(); } catch (e) {}
+    }
+  });
+  input.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) &&
+        typeof input.showPicker === 'function') {
+      e.preventDefault();
+      try { input.showPicker(); } catch (err) {}
+    }
+  });
+
   // the head coach in charge right now = latest spell that has started and not yet ended
   var currentSpell = data.filter(function (s) { return s.startM <= TODAY_M && s.endM >= TODAY_M; })
     .sort(function (a, b) { return a.startM - b.startM; }).pop();
