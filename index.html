@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F3EFE4">
+<title>Feyenoord-hoofdtrainers sinds je geboortedag</title>
+<meta name="description" content="Vul je geboortedatum in en zie hoeveel Feyenoord-hoofdtrainers en hoeveel periodes er in jouw leven vallen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3EFE4;
+    --paper-2:#E9E3D3;
+    --white:#FCF9F2;
+    --ink:#16130F;
+    --ink-soft:#3A342B;
+    --muted:#6B6154;
+    --rule:rgba(22,19,15,.17);
+    --red:#C9182B;
+    --red-dark:#A51220;
+    --red-bright:#FF6A5E;
+    --display:"Barlow Condensed","Arial Narrow","Helvetica Neue",sans-serif;
+    --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--body);font-size:16px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{content:"";display:block;height:6px;background:var(--red)}
+  .page{max-width:640px;margin:0 auto;padding:0 20px calc(64px + env(safe-area-inset-bottom))}
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* masthead */
+  .masthead{display:flex;align-items:center;gap:12px;padding:16px 0 12px;border-bottom:2px solid var(--ink)}
+  .flag{flex:none;width:38px;height:25px;border:1.5px solid var(--ink);border-radius:1px;
+    background:linear-gradient(90deg,var(--red) 0 50%,#FFFFFF 50% 100%)}
+  .mast-text{display:flex;flex-direction:column;line-height:1.35}
+  .mast-text b{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  .mast-text span{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+  /* intro */
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(38px,10.2vw,58px);line-height:.93;
+     letter-spacing:-.005em;margin:26px 0 12px;text-wrap:balance;max-width:14em}
+  .lede{margin:0 0 22px;color:var(--ink-soft);font-size:16.5px;line-height:1.45;max-width:33em;text-wrap:pretty}
+
+  /* date field */
+  .field{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;
+    min-height:76px;padding:11px 56px 12px 16px;background:var(--white);border:2px solid var(--ink);
+    border-radius:3px;cursor:pointer;transition:background .15s,border-color .15s}
+  .field:active{background:#fff}
+  .field:focus-within{outline:3px solid var(--red);outline-offset:2px}
+  .field-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .field-value{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.05;letter-spacing:.005em;color:var(--ink)}
+  .field-value.is-empty{color:var(--muted);font-weight:500}
+  .field::after{content:"";position:absolute;right:22px;top:50%;width:10px;height:10px;
+    border-right:2.5px solid var(--red);border-bottom:2.5px solid var(--red);
+    transform:translateY(-75%) rotate(45deg)}
+  .field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
+    border:0;padding:0;margin:0;font-size:16px;-webkit-appearance:none;appearance:none}
+  .hint{margin:10px 2px 0;font-family:var(--mono);font-size:12px;line-height:1.5;letter-spacing:.01em}
+  .hint--error{color:var(--red-dark)}
+  .hint--note{color:var(--muted)}
+
+  /* scoreboard */
+  .score{margin-top:20px;background:var(--ink);color:var(--paper);border-radius:3px;
+    padding:16px 18px 14px;box-shadow:0 1px 0 rgba(22,19,15,.35)}
+  .score-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:rgba(243,239,228,.6)}
+  .score-grid{display:grid;grid-template-columns:1fr 1px 1fr;gap:14px;align-items:end;margin-top:16px}
+  .score-div{align-self:stretch;background:rgba(243,239,228,.22)}
+  .stat{min-width:0}
+  .num{font-family:var(--display);font-weight:800;font-size:clamp(82px,24vw,126px);line-height:.8;
+    letter-spacing:-.01em;color:var(--white);font-variant-numeric:lining-nums tabular-nums}
+  .num--red{color:var(--red-bright)}
+  .unit{margin-top:12px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:rgba(243,239,228,.78)}
+  .score-say{margin:16px 0 0;font-size:15.5px;line-height:1.42;color:#EDE7D8;text-wrap:pretty}
+  .score-born{margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(243,239,228,.2);
+    font-size:14.5px;line-height:1.42;color:#EDE7D8;text-wrap:pretty}
+  .score-born b{color:#fff;font-weight:600}
+  .nw{white-space:nowrap}
+  .today-line{margin-top:7px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:rgba(243,239,228,.62);line-height:1.45}
+  .score-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .share-btn{flex:none;min-height:40px;padding:0 14px;border:1px solid rgba(243,239,228,.38);
+    border-radius:2px;background:transparent;color:var(--paper);cursor:pointer;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+  .share-btn:active{background:rgba(243,239,228,.12)}
+  .share-btn[disabled]{opacity:.36;cursor:default}
+  .share-btn--primary{background:var(--red);border-color:var(--red);color:#fff}
+  .share-btn--primary:active{background:var(--red-dark)}
+
+  /* story image sheet */
+  .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sheet-back{position:absolute;inset:0;background:rgba(22,19,15,.64)}
+  .sheet-panel{position:relative;width:100%;max-width:430px;max-height:94vh;overflow:auto;background:var(--paper);
+    border-top:2px solid var(--ink);border-radius:8px 8px 0 0;padding:12px 18px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 34px rgba(0,0,0,.3)}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .sheet-head .mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .sheet-close{flex:none;width:40px;height:40px;border:1px solid var(--rule);border-radius:2px;background:none;
+    color:var(--ink);font:400 24px/1 var(--body);cursor:pointer}
+  .sheet-close:active{background:var(--paper-2)}
+  .sheet-imgwrap{display:flex;justify-content:center;background:var(--paper-2);border:1px solid var(--rule);
+    border-radius:2px;padding:10px}
+  .sheet-imgwrap img{display:block;max-width:100%;max-height:50vh;width:auto;height:auto;
+    box-shadow:0 2px 12px rgba(22,19,15,.28)}
+  .sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;border-radius:2px;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
+  .btn--primary{background:var(--red);border:1px solid var(--red);color:#fff}
+  .btn--primary:active{background:var(--red-dark)}
+  .btn--ghost{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+  .btn--ghost:active{background:var(--paper-2)}
+  .sheet-note{margin:9px 0 0;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--muted)}
+
+  /* section headings */
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:34px 0 12px}
+  .sec-head h2{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.1;letter-spacing:.005em;
+    text-transform:uppercase;margin:0}
+  .sec-head .mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+  /* timeline */
+  .band{display:flex;flex-direction:column;gap:2px}
+  .lane{position:relative;height:12px;background:rgba(22,19,15,.07);border-radius:1px}
+  .seg{position:absolute;top:0;bottom:0;min-width:2px;border-radius:1px;background:var(--c)}
+  .seg--red{--c:var(--red)}
+  .seg--ink{--c:var(--ink)}
+  .seg--return{background:repeating-linear-gradient(135deg,var(--c) 0 2px,transparent 2px 5px)}
+  .axis{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.04em;color:var(--muted)}
+  .legend{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--muted);text-wrap:pretty}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:1px;vertical-align:-1px;margin:0 5px 0 2px}
+  .sw--a{background:var(--red)}
+  .sw--b{background:var(--ink)}
+  .sw--c{background:repeating-linear-gradient(135deg,var(--red) 0 2px,transparent 2px 4px)}
+  .sw--gap{background:rgba(22,19,15,.14);border:1px solid rgba(22,19,15,.12)}
+
+  /* list */
+  .coaches{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+  .coach{display:grid;grid-template-columns:26px 1fr auto;gap:11px;align-items:start;
+    padding:13px 0 12px;border-bottom:1px solid var(--rule)}
+  .idx{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:7px;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums}
+  .who{min-width:0}
+  .name{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.08;letter-spacing:.005em;text-wrap:pretty}
+  .meta{margin-top:4px;font-family:var(--mono);font-size:11.5px;line-height:1.55;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .spell{display:block}
+  .spell + .spell{margin-top:1px}
+  .tags{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:4px}
+  .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+    padding:3px 6px;border-radius:2px;white-space:nowrap;line-height:1.35}
+  .tag--multi{border:1px solid var(--red);color:var(--red-dark)}
+  .tag--now{background:var(--red);color:#fff}
+  .tag--birth{border:1px solid rgba(201,24,43,.4);color:var(--red-dark);background:rgba(201,24,43,.06)}
+  .coach.is-birth .idx{color:var(--red);font-weight:700}
+
+  /* colophon */
+  .colophon{margin-top:40px;padding-top:16px;border-top:2px solid var(--ink);
+    font-size:13px;line-height:1.55;color:var(--muted)}
+  .colophon p{margin:0 0 10px;text-wrap:pretty}
+  .colophon b{font-family:var(--mono);font-weight:700;font-size:10.5px;letter-spacing:.13em;
+    text-transform:uppercase;color:var(--ink);margin-right:4px}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+    background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;
+    text-transform:uppercase;padding:11px 16px;border-radius:3px;opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;white-space:nowrap;z-index:60}
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+  @media (min-width:720px){
+    .page{padding-left:28px;padding-right:28px}
+    h1{font-size:60px}
+    .name{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="masthead">
+    <span class="flag" aria-hidden="true"></span>
+    <span class="mast-text">
+      <b>Feyenoord Rotterdam</b>
+      <span>Hoofdtrainers · 1924 — 2026</span>
+    </span>
+  </header>
+
+  <h1>Elke Feyenoord-hoofdtrainer sinds je geboortedag.</h1>
+  <p class="lede">Eén geboortedatum erin, één aantal eruit. We tellen de mannen die Feyenoord 1 trainden — assistent-trainers en keeperstrainers tellen niet mee.</p>
+
+  <label class="field" for="dob">
+    <span class="field-label">Geboortedatum</span>
+    <span class="field-value is-empty" id="dobDisplay">Kies je geboortedatum</span>
+    <input id="dob" type="date" name="dob" min="1900-01-01" autocomplete="bday">
+  </label>
+  <p class="hint" id="hint" hidden></p>
+
+  <section class="score" aria-label="Uitslag">
+    <div class="score-top">
+      <span id="scoreEyebrow">Alle hoofdtrainers · sinds 1924</span>
+      <span id="asOf">peildatum 24 dec 2026</span>
+    </div>
+    <div class="today-line" id="todayLine"></div>
+    <div class="score-grid">
+      <div class="stat">
+        <div class="num" id="numPeople">51</div>
+        <div class="unit">Hoofdtrainers</div>
+      </div>
+      <div class="score-div" aria-hidden="true"></div>
+      <div class="stat">
+        <div class="num num--red" id="numSpells">61</div>
+        <div class="unit">Periodes</div>
+      </div>
+    </div>
+    <p class="score-say" id="explain"></p>
+    <p class="score-born" id="bornFact" hidden></p>
+    <div class="score-foot">
+      <button class="share-btn share-btn--primary" id="storyBtn" type="button" disabled>Als verhaal</button>
+      <button class="share-btn" id="shareBtn" type="button">Deel</button>
+    </div>
+  </section>
+  <p class="sr-only" id="announce" aria-live="polite"></p>
+
+  <section aria-label="Tijdlijn">
+    <div class="sec-head">
+      <h2 id="bandTitle">Elke periode sinds 1924</h2>
+    </div>
+    <div class="band" id="band" role="img" aria-label=""></div>
+    <div class="axis"><span id="axisStart"></span><span id="axisEnd"></span></div>
+    <p class="legend">
+      Wie wanneer aan het roer stond, maand voor maand.
+      <span class="sw sw--a" aria-hidden="true"></span>en<span class="sw sw--b" aria-hidden="true"></span>wisselen per trainer af;
+      <span class="sw sw--c" aria-hidden="true"></span>gestreept betekent dat dezelfde trainer terugkwam voor een latere periode.
+      Delen twee trainers een maand in de lijst, dan gaat die maand naar de nieuwkomer.
+      <span class="sw sw--gap" aria-hidden="true"></span>grijs is een maand zonder geregistreerde hoofdtrainer.
+    </p>
+  </section>
+
+  <section aria-label="Hoofdtrainers">
+    <div class="sec-head">
+      <h2 id="listTitle">Alle hoofdtrainers</h2>
+      <span class="mono">oudste eerst</span>
+    </div>
+    <ol class="coaches" id="coaches"></ol>
+  </section>
+
+  <footer class="colophon">
+    <p><b>Methode</b><span id="footCount"></span> Een hoofdtrainer telt mee als zijn periode overlapt met een maand tussen je geboorte en vandaag. De bron geeft alleen maanden, dus twee trainers kunnen dezelfde wisselmaand delen. Assistent-trainers, keeperstrainers en overige staf tellen niet mee.</p>
+    <p><b>Bron</b>voetbal.com — Feyenoord, alle trainers (voetbal.com/teams/te736/feyenoord/all-managers). Opgehaald op 24 december 2026.</p>
+  </footer>
+
+</main>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-back" id="sheetBack"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <span class="mono" id="sheetTitle">Je verhaal-afbeelding</span>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="Sluiten">×</button>
+    </div>
+    <div class="sheet-imgwrap"><img id="sheetImg" alt="Verhaal-afbeelding met jouw aantal Feyenoord-hoofdtrainers"></div>
+    <div class="sheet-actions">
+      <button class="btn btn--primary" id="sheetShare" type="button">Deel</button>
+      <a class="btn btn--ghost" id="sheetSave" href="#" download>Opslaan</a>
+    </div>
+    <p class="sheet-note">1080 × 1920 · voor je story of status</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p style="max-width:640px;margin:0 auto;padding:16px 20px;font-family:sans-serif">Deze pagina heeft JavaScript nodig om de trainers te tellen.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  // [name, voetbal.com person id, first month, last month] — head coaches only
+  var STINTS = [["Harry Waites","pe520063","1924-07","1925-04"],["Jack Hall","pe437228","1926-07","1929-06"],["Eddy Donaghy","pe907485","1931-07","1935-06"],["Richard Kohn","pe112688","1935-07","1939-06"],["Ferenc Molnár","pe440000","1936-07","1937-06"],["Jack Hall","pe437228","1939-07","1940-04"],["Karel Kaufman","pe497645","1940-05","1940-06"],["Kees van Dijke","pe99235","1940-07","1941-06"],["Kees Pijl","pe99537","1942-07","1946-06"],["Adriaan Koonings","pe99409","1946-07","1950-06"],["Richard Kohn","pe112688","1951-07","1952-06"],["Adriaan Koonings","pe99409","1952-07","1955-06"],["Richard Kohn","pe112688","1955-07","1956-06"],["Jaap van der Leck","pe337855","1956-07","1959-01"],["Piet de Wolf","pe640018","1959-02","1959-06"],["Jiří Sobotka","pe61404","1959-07","1961-06"],["Franz Fuchs","pe277926","1961-07","1963-06"],["Norberto Höfling","pe66916","1963-07","1964-06"],["Willy Kment","pe240371","1964-07","1967-06"],["Ben Peeters","pe357320","1967-07","1969-06"],["Ernst Happel","pe45287","1969-07","1973-04"],["Ad Zonderland","pe1025345","1973-04","1973-06"],["Wiel Coerver","pe151050","1973-07","1975-06"],["Antoni Brzeżańczyk","pe244751","1975-07","1976-03"],["Ad Zonderland","pe1025345","1976-03","1976-06"],["Vujadin Boškov","pe49705","1976-07","1978-06"],["Václav Ježek","pe101394","1978-07","1982-06"],["Hans Kraay sr.","pe73692","1982-07","1983-06"],["Thijs Libregts","pe73722","1983-07","1984-11"],["Ab Fafié","pe73633","1984-11","1986-06"],["Rinus Israël","pe59969","1986-07","1988-06"],["Rob Jacobs","pe73679","1988-07","1989-06"],["Pim Verbeek","pe25448","1989-07","1991-03"],["Gunder Bengtsson","pe163529","1989-12","1991-03"],["Wim Jansen","pe11284","1991-03","1991-06"],["Hans Dorjee","pe224621","1991-07","1992-03"],["Wim Jansen","pe11284","1992-03","1992-06"],["Willem van Hanegem","pe10859","1992-07","1995-10"],["Geert Meijer","pe133265","1995-10","1995-10"],["Arie Haan","pe43768","1995-10","1997-06"],["Leo Beenhakker","pe20934","1997-07","2000-04"],["Geert Meijer","pe133265","1997-10","1997-11"],["Bert van Marwijk","pe11294","2000-07","2004-06"],["Ruud Gullit","pe18229","2004-07","2005-05"],["Erwin Koeman","pe46193","2005-07","2007-05"],["Leo Beenhakker","pe20934","2007-05","2007-06"],["Bert van Marwijk","pe11294","2007-07","2008-07"],["Gertjan Verbeek","pe11283","2008-07","2009-01"],["Leon Vlemmings","pe11286","2009-01","2009-06"],["Mario Been","pe19384","2009-07","2011-07"],["Ronald Koeman","pe41742","2011-07","2014-06"],["Fred Rutten","pe10470","2014-07","2015-05"],["Giovanni van Bronckhorst","pe11274","2015-05","2019-06"],["Jaap Stam","pe42171","2019-07","2019-10"],["Dick Advocaat","pe25447","2019-10","2021-06"],["Arne Slot","pe24363","2021-07","2024-05"],["Brian Priske","pe6089","2024-07","2025-02"],["Pascal Bosschaart","pe1069","2025-02","2025-02"],["Robin van Persie","pe1969","2025-02","2026-06"],["Giovanni van Bronckhorst","pe11274","2026-07","2026-12"],["Sipke Hulshoff","pe398984","2026-12","2028-06"]];
+
+  var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  var WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
+  var now = new Date();
+  var TODAY_M = now.getFullYear() * 12 + now.getMonth();
+  var TODAY_YMD = ymd(now);
+  var FIRST_YMD = '1924-07-01';
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var data = STINTS.map(function (r) {
+    return { name: r[0], pid: r[1], startM: parseM(r[2]), endM: parseM(r[3]) };
+  }).sort(function (a, b) { return a.startM - b.startM || a.endM - b.endM; });
+  var FIRST_M = data[0].startM;
+
+  function $(id) { return document.getElementById(id); }
+  function parseM(s) { var p = s.split('-'); return (+p[0]) * 12 + (+p[1]) - 1; }
+  function fmtM(x) { return MONTHS[x % 12] + '\u00A0' + Math.floor(x / 12); }
+  function dash() { return '\u00A0–\u00A0'; }
+  function ymd(d) { function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function human(v) {
+    var p = v.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function endLabel(s) { return s.endM > TODAY_M ? 'nu' : fmtM(s.endM); }
+  function spellMonths(s) { return Math.min(s.endM, TODAY_M) - s.startM + 1; }
+  function durText(n) {
+    if (n >= 12) { var y = Math.floor(n / 12), m = n % 12; return y + 'j' + (m ? ' ' + m + 'm' : ''); }
+    return n + 'm';
+  }
+  function numWord(n) { return n <= 10 ? WORDS[n] : String(n); }
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  var input = $('dob');
+  input.max = TODAY_YMD;
+
+  // the head coach in charge right now = latest spell that has started and not yet ended
+  var currentSpell = data.filter(function (s) { return s.startM <= TODAY_M && s.endM >= TODAY_M; })
+    .sort(function (a, b) { return a.startM - b.startM; }).pop();
+
+  function computeWindow(fromM) {
+    var spells = data.filter(function (s) { return s.startM <= TODAY_M && s.endM >= fromM; });
+    var persons = [], byPid = {};
+    spells.forEach(function (s) {
+      if (!byPid[s.pid]) {
+        byPid[s.pid] = { name: s.name, pid: s.pid, spells: [], color: persons.length };
+        persons.push(byPid[s.pid]);
+      }
+      s.person = byPid[s.pid];
+      s.spellIndex = byPid[s.pid].spells.length;
+      byPid[s.pid].spells.push(s);
+    });
+    return { spells: spells, persons: persons, fromM: fromM };
+  }
+
+  function setNum(node, target) {
+    var from = Number(node.getAttribute('data-v'));
+    node.setAttribute('data-v', target);
+    if (!isFinite(from) || from === target || REDUCED || !window.requestAnimationFrame) {
+      node.textContent = target;
+      return;
+    }
+    var t0 = performance.now(), dur = 420;
+    function step(t) {
+      var k = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      node.textContent = Math.round(from + (target - from) * e);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  var lastShare = '';
+  var lastView = null;
+
+  function render() {
+    var val = input.value;
+    var mode = 'all', birthM = null, hint = '', hintKind = '';
+
+    if (val) {
+      if (val > TODAY_YMD) {
+        hint = 'Die datum ligt in de toekomst — kies vandaag of een eerdere datum.';
+        hintKind = 'error';
+      } else if (val < FIRST_YMD) {
+        mode = 'life'; birthM = parseM(val.slice(0, 7));
+        hint = 'Geboren vóór de lijst begint (juli 1924) — je leven omvat dus elke naam op de lijst.';
+        hintKind = 'note';
+      } else {
+        mode = 'life'; birthM = parseM(val.slice(0, 7));
+      }
+    }
+    var isLife = mode === 'life';
+    var fromM = isLife ? Math.max(birthM, FIRST_M) : FIRST_M;
+    var w = computeWindow(fromM);
+    var peeps = w.persons, spells = w.spells;
+    var returning = peeps.filter(function (p) { return p.spells.length > 1; }).length;
+
+    // field display
+    var disp = $('dobDisplay');
+    if (val) { disp.textContent = human(val); disp.classList.remove('is-empty'); }
+    else { disp.textContent = 'Kies je geboortedatum'; disp.classList.add('is-empty'); }
+
+    // hint
+    var hintEl = $('hint');
+    hintEl.hidden = !hint;
+    hintEl.textContent = hint;
+    hintEl.className = 'hint ' + (hintKind === 'error' ? 'hint--error' : 'hint--note');
+
+    // scoreboard
+    $('scoreEyebrow').textContent = isLife ? 'In jouw leven' : 'Alle hoofdtrainers · sinds 1924';
+    $('asOf').textContent = 'peildatum ' + human(TODAY_YMD);
+    setNum($('numPeople'), peeps.length);
+    setNum($('numSpells'), spells.length);
+    $('explain').textContent =
+      spells.length + ' periodes als hoofdtrainer, verdeeld over ' + peeps.length + (peeps.length === 1 ? ' man' : ' mannen') +
+      (isLife ? ' in jouw leven. ' : ' sinds juli 1924. ') +
+      (returning === 0 ? 'Geen van hen kwam terug voor een tweede periode.'
+                       : cap(numWord(returning)) + ' van hen kwam' + (returning === 1 ? '' : 'en') + ' terug voor een extra periode.');
+    $('todayLine').textContent = currentSpell
+      ? 'Vandaag · ' + currentSpell.name + ' · sinds ' + fmtM(currentSpell.startM).slice(0, 3) + '\u00A0' + Math.floor(currentSpell.startM / 12)
+      : '';
+    $('footCount').textContent = data.length + ' periodes door ' +
+      Object.keys(data.reduce(function (a, s) { a[s.pid] = 1; return a; }, {})).length + ' hoofdtrainers sinds juli 1924.';
+
+    // birth fact + birth rows
+    var born = [], bornPids = {};
+    if (isLife) {
+      born = data.filter(function (s) { return s.startM <= birthM && s.endM >= birthM; });
+      born.forEach(function (s) { bornPids[s.pid] = 1; });
+    }
+    var bf = $('bornFact');
+    if (!isLife) {
+      bf.hidden = true; bf.innerHTML = '';
+    } else {
+      bf.hidden = false;
+      if (!born.length) {
+        bf.innerHTML = birthM < FIRST_M
+          ? 'De lijst met hoofdtrainers begint pas bij <b>Harry Waites</b> in juli 1924 — na je geboorte, dus elke naam hieronder hoort bij jouw leven.'
+          : 'Voor de maand waarin je geboren bent staat geen hoofdtrainer geregistreerd.';
+      } else {
+        var parts = born.map(function (s) {
+          return '<b>' + esc(s.name) + '</b> <span class="nw">(' + fmtM(s.startM) + dash() + endLabel(s) + ')</span>';
+        });
+        bf.innerHTML = 'Je werd geboren terwijl ' +
+          (parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' en ' + parts[parts.length - 1]) +
+          (parts.length === 1 ? ' hoofdtrainer was.' : ' ' + (parts.length === 2 ? 'beiden' : 'allemaal') + ' hoofdtrainer waren.');
+      }
+    }
+
+    // timeline band: one month-by-month chronicle; a month shared by two spells goes to the newer coach
+    var dS = fromM, dE = TODAY_M, span = Math.max(1, dE - dS + 1);
+    var ownerByMonth = [];
+    spells.forEach(function (s) {
+      var last = Math.min(s.endM, TODAY_M);
+      for (var m = s.startM; m <= last; m++) {
+        var cur = ownerByMonth[m - dS];
+        if (!cur || s.startM >= cur.startM) ownerByMonth[m - dS] = s;
+      }
+    });
+    var band = $('band');
+    band.innerHTML = '';
+    band.setAttribute('aria-label', spells.length + ' periodes als hoofdtrainer op de tijdlijn');
+    var lane = document.createElement('div');
+    lane.className = 'lane';
+    var runs = [];
+    var i = 0;
+    while (i < span) {
+      var s = ownerByMonth[i];
+      if (!s) { i++; continue; }
+      var j = i;
+      while (j < span && ownerByMonth[j] === s) j++;
+      var seg = document.createElement('span');
+      seg.className = 'seg ' + (s.person.color % 2 ? 'seg--ink' : 'seg--red') + (s.spellIndex > 0 ? ' seg--return' : '');
+      seg.style.left = (i / span * 100).toFixed(3) + '%';
+      seg.style.width = ((j - i) / span * 100 + 0.25).toFixed(3) + '%';
+      seg.title = s.name + ' · ' + fmtM(s.startM) + dash() + endLabel(s);
+      lane.appendChild(seg);
+      runs.push({ s: s, i: i, j: j });
+      i = j;
+    }
+    band.appendChild(lane);
+    $('bandTitle').textContent = isLife ? 'Jouw leven in periodes' : 'Elke periode sinds 1924';
+    var axisLeft = (isLife && birthM >= FIRST_M ? 'geboorte · ' : 'vanaf · ') + fmtM(dS);
+    var axisRight = fmtM(TODAY_M) + ' · vandaag';
+    $('axisStart').textContent = axisLeft;
+    $('axisEnd').textContent = axisRight;
+
+    // list
+    $('listTitle').textContent = isLife
+      ? (peeps.length === 1 ? 'Jouw enige hoofdtrainer' : 'Jouw ' + peeps.length + ' hoofdtrainers')
+      : 'Alle ' + peeps.length + ' hoofdtrainers';
+
+    var ol = $('coaches');
+    ol.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    peeps.forEach(function (p, i) {
+      var li = document.createElement('li');
+      li.className = 'coach' + (bornPids[p.pid] ? ' is-birth' : '');
+
+      var idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = ('0' + (i + 1)).slice(-2);
+
+      var who = document.createElement('div');
+      who.className = 'who';
+      var nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = p.name;
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      p.spells.forEach(function (s) {
+        var line = document.createElement('span');
+        line.className = 'spell';
+        line.textContent = (s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + dash() + endLabel(s)) + ' · ' + durText(spellMonths(s));
+        meta.appendChild(line);
+      });
+      who.appendChild(nm);
+      who.appendChild(meta);
+
+      var tags = document.createElement('div');
+      tags.className = 'tags';
+      if (currentSpell && p.pid === currentSpell.pid) tags.appendChild(tag('nu', 'tag--now'));
+      if (bornPids[p.pid]) tags.appendChild(tag('bij je geboorte', 'tag--birth'));
+      if (p.spells.length > 1) tags.appendChild(tag(p.spells.length + ' periodes', 'tag--multi'));
+
+      li.appendChild(idx);
+      li.appendChild(who);
+      li.appendChild(tags);
+      frag.appendChild(li);
+    });
+    ol.appendChild(frag);
+
+    // announce + share text + url
+    var summary = isLife
+      ? peeps.length + ' Feyenoord-hoofdtrainers in ' + spells.length + ' periodes sinds ' + human(val) + '.'
+      : 'Alle ' + peeps.length + ' Feyenoord-hoofdtrainers, ' + spells.length + ' periodes sinds juli 1924.';
+    $('announce').textContent = summary;
+    lastShare = isLife
+      ? peeps.length + ' Feyenoord-hoofdtrainers (' + spells.length + ' periodes aan het roer) sinds mijn geboorte op ' + human(val) + ' — feyenoordtrainers'
+      : 'Feyenoord had ' + peeps.length + ' hoofdtrainers in ' + spells.length + ' periodes sinds 1924. Hoeveel in jouw leven?';
+    lastView = { isLife: isLife, val: val, birthM: birthM, peeps: peeps, spells: spells, returning: returning,
+                 born: born, runs: runs, span: span, fromM: fromM, axisLeft: axisLeft, axisRight: axisRight };
+    $('storyBtn').disabled = !isLife;
+    try {
+      var u = new URL(location.href);
+      if (isLife) u.searchParams.set('born', val); else u.searchParams.delete('born');
+      history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  }
+
+  function tag(text, cls) {
+    var t = document.createElement('span');
+    t.className = 'tag ' + cls;
+    t.textContent = text;
+    return t;
+  }
+
+  // share
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2200);
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(ok ? 'Link gekopieerd' : 'Kopiëren mislukt');
+    } catch (e) { toast('Kopiëren mislukt'); }
+  }
+  $('shareBtn').addEventListener('click', function () {
+    var url = location.href;
+    if (navigator.share) {
+      navigator.share({ title: document.title, text: lastShare, url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { toast('Link gekopieerd'); }, function () { fallbackCopy(url); });
+    } else {
+      fallbackCopy(url);
+    }
+  });
+
+  // ---- story image export (1080 × 1920 PNG, drawn on a canvas) ----
+  function longDate(v) {
+    var p = v.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function ensureStoryFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var specs = ['800 310px "Barlow Condensed"', '600 56px "Barlow"', '500 38px "Barlow"', '700 42px "Barlow Condensed"'];
+    return Promise.all(specs.map(function (s) { return document.fonts.load(s, 'Feyenoord 24'); })).catch(function () {});
+  }
+  function drawSpaced(x, text, px, py, spacing, align) {
+    var widths = [], total = 0, i;
+    for (i = 0; i < text.length; i++) { var w = x.measureText(text.charAt(i)).width; widths.push(w); total += w + (i < text.length - 1 ? spacing : 0); }
+    var cx = align === 'right' ? px - total : align === 'center' ? px - total / 2 : px;
+    var prev = x.textAlign;
+    x.textAlign = 'left';
+    for (i = 0; i < text.length; i++) { x.fillText(text.charAt(i), cx, py); cx += widths[i] + spacing; }
+    x.textAlign = prev;
+  }
+  function wrapLines(x, text, maxW) {
+    var words = text.split(' '), lines = [], line = '';
+    for (var i = 0; i < words.length; i++) {
+      var next = line ? line + ' ' + words[i] : words[i];
+      if (line && x.measureText(next).width > maxW) { lines.push(line); line = words[i]; }
+      else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+  function rrect(x, px, py, w, h, r) {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.arcTo(px + w, py, px + w, py + h, r);
+    x.arcTo(px + w, py + h, px, py + h, r);
+    x.arcTo(px, py + h, px, py, r);
+    x.arcTo(px, py, px + w, py, r);
+    x.closePath();
+  }
+  function renderStoryCanvas(v) {
+    var c = document.createElement('canvas');
+    c.width = 1080; c.height = 1920;
+    var x = c.getContext('2d');
+    var PAPER = '#F3EFE4', WHITE = '#FCF9F2', INK = '#16130F', RED = '#C9182B', REDB = '#FF5A4F', MUTED = '#6B6154';
+    var COND = '"Barlow Condensed","Arial Narrow","Helvetica Neue",sans-serif';
+    var BODY = '"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif';
+    var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+    var L = 90, R = 990, W = 900;
+    function sp(t) { return t.replace(/\u00A0/g, ' '); }
+
+    x.fillStyle = PAPER; x.fillRect(0, 0, 1080, 1920);
+    x.fillStyle = RED; x.fillRect(0, 0, 1080, 22);
+
+    // masthead: halved flag + wordmark
+    x.fillStyle = WHITE; x.fillRect(L, 150, 130, 86);
+    x.fillStyle = RED; x.fillRect(L, 150, 65, 86);
+    x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(L, 150, 130, 86);
+    x.fillStyle = INK; x.font = '700 36px ' + MONO;
+    drawSpaced(x, 'FEYENOORD ROTTERDAM', L + 162, 192, 5, 'left');
+    x.fillStyle = MUTED; x.font = '400 28px ' + MONO;
+    drawSpaced(x, 'HOOFDTRAINERS · 1924 — 2026', L + 162, 240, 4, 'left');
+    x.fillStyle = INK; x.fillRect(L, 290, W, 4);
+
+    // dark scoreboard card
+    var cy = 322, ch = 740;
+    x.fillStyle = INK; rrect(x, L, cy, W, ch, 16); x.fill();
+    x.fillStyle = 'rgba(243,239,228,.62)'; x.font = '400 26px ' + MONO;
+    drawSpaced(x, 'IN JOUW LEVEN', L + 60, cy + 62, 4, 'left');
+    drawSpaced(x, 'SINDS ' + longDate(v.val).toUpperCase(), R - 60, cy + 62, 4, 'right');
+    x.fillStyle = WHITE; x.font = '800 310px ' + COND; x.textAlign = 'left';
+    var nPeople = String(v.peeps.length), nSpells = String(v.spells.length);
+    x.fillText(nPeople, L + 55, cy + 360);
+    var wPeople = x.measureText(nPeople).width;
+    x.fillStyle = REDB; x.fillText(nSpells, 600, cy + 360);
+    var wSpells = x.measureText(nSpells).width;
+    x.fillStyle = 'rgba(243,239,228,.24)'; x.fillRect(539, cy + 106, 2, 346);
+    x.fillStyle = 'rgba(243,239,228,.82)'; x.font = '400 30px ' + MONO;
+    drawSpaced(x, 'HOOFDTRAINERS', L + 55 + wPeople / 2, cy + 438, 5, 'center');
+    drawSpaced(x, 'PERIODES', 600 + wSpells / 2, cy + 438, 5, 'center');
+    x.fillStyle = 'rgba(243,239,228,.2)'; x.fillRect(L + 60, cy + 484, W - 120, 2);
+    x.fillStyle = '#EDE7D8'; x.font = '500 38px ' + BODY; x.textAlign = 'left';
+    var say = v.spells.length + ' periodes als hoofdtrainer, verdeeld over ' + v.peeps.length + (v.peeps.length === 1 ? ' man' : ' mannen') + ' in jouw leven. ' +
+      (v.returning === 0 ? 'Geen van hen kwam terug voor een tweede periode.'
+        : cap(numWord(v.returning)) + ' van hen ' + (v.returning === 1 ? 'kwam' : 'kwamen') + ' terug voor een extra periode.');
+    wrapLines(x, say, 780).slice(0, 4).forEach(function (line, i) { x.fillText(line, L + 60, cy + 546 + i * 52); });
+
+    // born under
+    var bornNames, bornSub = '';
+    if (v.born.length) {
+      bornNames = 'Geboren onder ' + v.born.map(function (s) { return s.name; }).join(' en ');
+      bornSub = '(' + v.born.map(function (s) { return sp(fmtM(s.startM)) + ' – ' + sp(endLabel(s)); }).join(' / ') + ')';
+    } else if (v.birthM < FIRST_M) {
+      bornNames = 'Geboren vóór de eerste trainer op de lijst';
+      bornSub = '(de lijst begint in juli 1924)';
+    } else {
+      bornNames = 'Geen trainer geregistreerd in je geboortemaand';
+    }
+    var sizes = [56, 50, 44, 40, 36, 32], fs = 32;
+    for (var k = 0; k < sizes.length; k++) {
+      x.font = '600 ' + sizes[k] + 'px ' + BODY;
+      if (x.measureText(bornNames).width <= W) { fs = sizes[k]; break; }
+    }
+    x.font = '600 ' + fs + 'px ' + BODY; x.fillStyle = INK; x.textAlign = 'left';
+    x.fillText(bornNames, L, 1148);
+    if (bornSub) { x.font = '400 28px ' + MONO; x.fillStyle = MUTED; x.fillText(bornSub, L, 1198); }
+
+    // month-by-month timeline
+    var ty = 1256, th = 34;
+    x.fillStyle = 'rgba(22,19,15,.07)'; x.fillRect(L, ty, W, th);
+    // one block per calendar year: who was in charge at year's end; solid blocks alternate red/black by block
+    var owner = new Array(v.span);
+    v.runs.forEach(function (r) { for (var q = r.i; q < r.j; q++) owner[q] = r.s; });
+    var years = [], cur = null;
+    for (var mm = 0; mm < v.span; mm++) {
+      var yy = Math.floor((v.fromM + mm) / 12);
+      if (!cur || cur.y !== yy) { if (cur) years.push(cur); cur = { y: yy, a: mm, b: mm + 1, last: null }; }
+      else cur.b = mm + 1;
+      if (owner[mm]) cur.last = owner[mm];
+    }
+    if (cur) years.push(cur);
+    var strip = [];
+    years.forEach(function (yr) {
+      var s = yr.last, last = strip[strip.length - 1];
+      if (last && s && last.s === s) { last.b = yr.b; return; }
+      strip.push({ s: s, a: yr.a, b: yr.b });
+    });
+    var ci = 0;
+    strip.forEach(function (r) {
+      if (!r.s) { ci++; return; }
+      var rx = L + (r.a / v.span) * W, rw = Math.max(8, ((r.b - r.a) / v.span) * W + 0.6);
+      x.save();
+      x.globalAlpha = r.s.spellIndex > 0 ? 0.55 : 1;
+      x.fillStyle = ci % 2 ? INK : RED;
+      ci++;
+      x.fillRect(rx, ty, rw, th);
+      x.restore();
+    });
+    x.fillStyle = MUTED; x.font = '400 28px ' + MONO;
+    x.textAlign = 'left'; x.fillText(v.axisLeft, L, 1336);
+    x.textAlign = 'right'; x.fillText(v.axisRight, R, 1336);
+
+    // call to action
+    var by = 1424, bh = 152;
+    x.fillStyle = WHITE; x.fillRect(L, by, W, bh);
+    x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(L + 2, by + 2, W - 4, bh - 4);
+    x.fillStyle = RED; x.font = '700 30px ' + MONO;
+    drawSpaced(x, 'HOEVEEL HEB JIJ MEEGEMAAKT?', 540, by + 60, 3, 'center');
+    x.fillStyle = INK; x.font = '700 42px ' + MONO;
+    drawSpaced(x, 'amergrgic.com/feyenoord', 540, by + 118, 2, 'center');
+
+    // credit + bottom bar
+    x.fillStyle = '#5B5346'; x.font = '500 26px ' + BODY; x.textAlign = 'center';
+    x.fillText('Gemaakt door Amer Grgić · bron: voetbal.com · peildatum ' + sp(fmtM(TODAY_M)), 540, 1636);
+    x.fillStyle = RED; x.fillRect(0, 1898, 1080, 22);
+    return c;
+  }
+
+  var storyURL = null, storyFile = null;
+  function closeSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; }
+  function openSheet() { $('sheet').hidden = false; document.body.style.overflow = 'hidden'; $('sheetClose').focus(); }
+  $('storyBtn').addEventListener('click', function () {
+    if (!lastView || !lastView.isLife) return;
+    ensureStoryFonts().then(function () {
+      var canvas = renderStoryCanvas(lastView);
+      canvas.toBlob(function (blob) {
+        if (!blob) { toast('Afbeelding maken mislukt'); return; }
+        if (storyURL) URL.revokeObjectURL(storyURL);
+        storyURL = URL.createObjectURL(blob);
+        var name = 'feyenoord-trainers-' + lastView.val + '.png';
+        try { storyFile = new File([blob], name, { type: 'image/png' }); } catch (e) { storyFile = null; }
+        $('sheetImg').src = storyURL;
+        $('sheetSave').href = storyURL;
+        $('sheetSave').download = name;
+        openSheet();
+      }, 'image/png');
+    });
+  });
+  $('sheetShare').addEventListener('click', function () {
+    var file = storyFile;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: document.title, text: lastShare }).catch(function () {});
+    } else {
+      $('sheetSave').click();
+      toast('Afbeelding opgeslagen');
+    }
+  });
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetBack').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+
+  // init
+  try {
+    var q = new URLSearchParams(location.search).get('born');
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) input.value = q;
+  } catch (e) {}
+  input.addEventListener('input', render);
+  input.addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
