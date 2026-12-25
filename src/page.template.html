@@ -51,7 +51,14 @@
   .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
   /* masthead */
-  .masthead{display:flex;align-items:center;gap:12px;padding:16px 0 12px;border-bottom:2px solid var(--ink)}
+  .masthead{display:flex;align-items:center;gap:12px;padding:16px 0 12px;border-bottom:2px solid var(--ink);
+    color:inherit;text-decoration:none}
+  .mast-text{min-width:0}
+  .mast-text b,.mast-text span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mast-back{margin-left:auto;flex:none;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .masthead:hover .mast-back,.masthead:focus-visible .mast-back{color:var(--red-dark);text-decoration:underline;text-underline-offset:2px}
+  .masthead:focus-visible{outline:3px solid var(--red);outline-offset:3px}
   .flag{flex:none;width:38px;height:25px;border:1.5px solid var(--ink);border-radius:1px}
   .flag--halved{background:linear-gradient(90deg,var(--red) 0 50%,#FFFFFF 50% 100%)}
   .flag--ajax{background:linear-gradient(90deg,#FFFFFF 0 25%,var(--red) 25% 75%,#FFFFFF 75% 100%)}
@@ -234,6 +241,10 @@
     transition:opacity .18s,transform .18s;white-space:nowrap;z-index:60}
   .toast.is-on{opacity:1;transform:translate(-50%,0)}
 
+  @media (max-width:480px){
+    .mast-text span{font-size:10px;letter-spacing:.08em}
+    .mast-back{font-size:9px;letter-spacing:.06em}
+  }
   @media (min-width:720px){
     .page{padding-left:28px;padding-right:28px}
     h1{font-size:60px}
@@ -248,13 +259,14 @@
 <body>
 <main class="page">
 
-  <header class="masthead">
+  <a class="masthead" href="../" aria-label="Terug naar alle clubs">
     <span class="flag {{FLAG_CLASS}}" aria-hidden="true"></span>
     <span class="mast-text">
       <b>{{MASTHEAD}}</b>
       <span>{{ROLE_RANGE}}</span>
     </span>
-  </header>
+    <span class="mast-back">← Alle clubs</span>
+  </a>
 
   <h1>{{H1}}</h1>
   <p class="lede">{{LEDE}}</p>
@@ -531,7 +543,6 @@
     cmpToggle.textContent = on ? 'Vergelijken met iemand · uitzetten' : 'Vergelijken met iemand';
     if (!on) { input2.value = ''; name2.value = ''; }
     render();
-    if (on) openDate(input2);
   }
   cmpToggle.addEventListener('click', function () { setCompare(compareFields.hidden); });
   name2.addEventListener('input', render);
