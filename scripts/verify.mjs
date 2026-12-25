@@ -162,7 +162,9 @@ if (existsSync(path.join(ROOT, 'dist'))) {
         const ss = (cspM[1].match(/script-src[^;]*/) || [''])[0];
         check(ss.includes("'self'") && ss.includes('https://analytics.amergrgic.com') && ss.includes("'sha256-") && !ss.includes('unsafe-inline'), `${p}: CSP script-src wrong: ${ss}`);
         check(cspM[1].includes("object-src 'none'") && cspM[1].includes("base-uri 'none'"), `${p}: CSP missing hardening directives`);
+        check(!cspM[1].includes('frame-ancestors'), `${p}: frame-ancestors in meta CSP (ignored by browsers, logs a console error)`);
       }
+      check(!html.includes('aria-label="Terug naar alle clubs"'), `${p}: masthead aria-label overrides its visible text (WCAG 2.5.3)`);
       check(html.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'), `${p}: referrer meta missing`);
       check(html.includes('<style>') && html.includes('--paper:') && html.includes('.coach{'), `${p}: CSS minification broke styles`);
       check(!/<style>[\s\S]*?\/\*/.test(html), `${p}: CSS comments left in output`);
@@ -268,11 +270,13 @@ if (existsSync(path.join(ROOT, 'dist'))) {
   check(read('dist/index.html').includes('href="site.webmanifest"') && read('dist/index.html').includes('href="favicon.svg"'), 'hub missing icon links');
   const hubCsp = (read('dist/index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
   check(hubCsp.includes("script-src 'self' https://analytics.amergrgic.com;") && !hubCsp.includes('sha256-'), 'hub CSP wrong');
+  check(!hubCsp.includes('frame-ancestors'), 'hub CSP must not include frame-ancestors in meta');
   for (const [label, file] of [['privacy', 'dist/privacy/index.html'], ['404', 'dist/404.html']]) {
     const h = read(file);
     check(h.includes('<meta name="referrer" content="strict-origin-when-cross-origin">'), `${label} referrer meta missing`);
     const c = (h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/) || [])[1] || '';
     check(c.includes("script-src 'none'"), `${label} CSP should disable scripts`);
+    check(!c.includes('frame-ancestors'), `${label} CSP must not include frame-ancestors in meta`);
   }
   const sm = read('dist/sitemap.xml');
   const MNL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
