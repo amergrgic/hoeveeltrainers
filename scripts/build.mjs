@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -207,6 +208,14 @@ function jsonLd(club, items) {
   return '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
 }
 
+// The app script (identical for every club) is served as a shared, hashed external file with
+// defer: the club pages shrink to their markup/CSS and browsers can paint the prerendered content
+// while the script downloads; repeat visits between club pages reuse the cached file.
+function minifyJs(src) {
+  if (src.includes('`')) throw new Error('minifyJs: template literal found; refusing to strip');
+  return src.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
+}
+
 function renderClub(template, club, all) {
   const c = counts(club);
   const model = clubModel(club);
@@ -254,6 +263,7 @@ function renderClub(template, club, all) {
   // club config + data for the page script (escape < so the JSON can never close the script tag)
   const json = JSON.stringify(club).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   html = html.split('{{CLUB_JSON}}').join(json);
+  html = html.replace(appMatch[0], `<script src="../${appFile}" defer></script>`);
   html = html.split('{{ANALYTICS}}').join(analyticsTag());
   const left = html.match(/\{\{[A-Z_]+\}\}/g);
   if (left) throw new Error(`${club.slug}: unresolved tokens ${left.join(', ')}`);
@@ -299,6 +309,13 @@ const clubs = loadClubs();
 const pageTemplate = read(path.join(SRC_DIR, 'page.template.html'));
 const hubTemplate = read(path.join(SRC_DIR, 'hub.template.html'));
 
+const appMatch = pageTemplate.match(/<script>\n([\s\S]*?)<\/script>/);
+if (!appMatch) throw new Error('app script not found in page template');
+const appSource = minifyJs(appMatch[1]);
+if (!appSource.includes('var CLUB = window.CLUB;')) throw new Error('app script does not read window.CLUB');
+const appHash = crypto.createHash('sha1').update(appSource).digest('hex').slice(0, 8);
+const appFile = `app.${appHash}.js`;
+
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
@@ -310,6 +327,7 @@ for (const club of clubs) {
   console.log(`built ${club.slug}/index.html — ${c.people} ${club.rolePlural} / ${c.spells} periodes (${c.interim} interim)`);
 }
 
+fs.writeFileSync(path.join(DIST, appFile), appSource);
 fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 
 // privacy statement (static, no analytics script)

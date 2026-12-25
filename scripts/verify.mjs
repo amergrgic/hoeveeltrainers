@@ -93,6 +93,8 @@ check(!!script, 'inline <script> block not found in template');
 if (script) {
   try { new vm.Script(script[1].replace('{{CLUB_JSON}}', 'null')); } catch (e) { fail.push('inline JS syntax error: ' + e.message); }
 }
+check(tpl.includes('<script>window.CLUB = {{CLUB_JSON}};</script>'), 'page template: CLUB data script missing');
+check(tpl.includes('var CLUB = window.CLUB;'), 'page template: app script must read window.CLUB');
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
@@ -122,7 +124,19 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     if (existsSync(path.join(ROOT, p))) {
       const html = read(p);
       check(!/\{\{[A-Z_]+\}\}/.test(html), `${p}: unresolved tokens`);
-      check(html.includes('var CLUB = '), `${p}: CLUB config not embedded`);
+      check(html.includes('window.CLUB = '), `${p}: CLUB config not embedded`);
+      const appM = html.match(/<script src="\.\.\/(app\.[0-9a-f]{8}\.js)" defer><\/script>/);
+      check(!!appM, `${p}: hashed app.js script tag missing`);
+      if (appM) {
+        check(existsSync(path.join(ROOT, 'dist', appM[1])), `${p}: ${appM[1]} missing in dist`);
+        if (existsSync(path.join(ROOT, 'dist', appM[1]))) {
+          const appSrc = read(`dist/${appM[1]}`);
+          try { new vm.Script(appSrc); } catch (e) { fail.push(`${p}: ${appM[1]} syntax error: ${e.message}`); }
+          check(appSrc.includes('var CLUB = window.CLUB;'), `${p}: app.js does not read window.CLUB`);
+          check(!appSrc.includes('{{'), `${p}: app.js has unresolved tokens`);
+        }
+      }
+      check(!html.includes("'use strict';"), `${p}: app script still inlined in page`);
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
       check(html.includes(`../icons/favicon-${slug}.svg`) && html.includes(`../icons/apple-touch-${slug}.png`), `${p}: club icon links missing`);
