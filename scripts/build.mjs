@@ -17,6 +17,34 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Conservative CSS minifier for the generated output: strips comments and collapses whitespace
+// (never touches quoted strings or calc() spacing).
+function minifyCss(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};:,>])\s*/g, '$1')
+    .replace(/;}/g, '}');
+}
+function minifyStyleBlocks(html) {
+  return html.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => '<style>' + minifyCss(css).trim() + '</style>');
+}
+
+// Inline the @font-face rules into each page (rewriting the font URLs for the page's depth) so the
+// fonts start downloading with the HTML instead of waiting for a separate render-blocking CSS file.
+const FONT_CSS_SRC = read(path.join(SRC_DIR, 'assets', 'fonts', 'fonts.css'));
+function fontFaceStyle(prefix) {
+  const css = FONT_CSS_SRC
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/url\('([^']+)'\)/g, (_, f) => `url('${prefix}${f}')`);
+  return `<style>${minifyCss(css)}</style>`;
+}
+function inlineFonts(html, prefix) {
+  const link = `<link rel="stylesheet" href="${prefix}fonts.css">`;
+  if (!html.includes(link)) throw new Error('fonts.css link not found for prefix ' + prefix);
+  return html.split(link).join(fontFaceStyle(prefix));
+}
+
 // ---- formatting helpers mirroring the client script (src/page.template.html) ----
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
@@ -229,7 +257,7 @@ function renderClub(template, club, all) {
   html = html.split('{{ANALYTICS}}').join(analyticsTag());
   const left = html.match(/\{\{[A-Z_]+\}\}/g);
   if (left) throw new Error(`${club.slug}: unresolved tokens ${left.join(', ')}`);
-  return { html, counts: c };
+  return { html: inlineFonts(minifyStyleBlocks(html), '../fonts/'), counts: c };
 }
 
 function renderHub(template, all) {
@@ -247,7 +275,7 @@ function renderHub(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag());
+  return inlineFonts(minifyStyleBlocks(template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag())), 'fonts/');
 }
 
 function render404(template, all) {
@@ -264,7 +292,7 @@ function render404(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return template.split('{{CLUB_LINKS}}').join(links);
+  return inlineFonts(minifyStyleBlocks(template.split('{{CLUB_LINKS}}').join(links)), '/fonts/');
 }
 
 const clubs = loadClubs();
@@ -286,7 +314,7 @@ fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 
 // privacy statement (static, no analytics script)
 fs.mkdirSync(path.join(DIST, 'privacy'), { recursive: true });
-fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), read(path.join(SRC_DIR, 'privacy.template.html')));
+fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), inlineFonts(minifyStyleBlocks(read(path.join(SRC_DIR, 'privacy.template.html'))), '../fonts/'));
 
 // styled 404 page (GitHub Pages serves dist/404.html for unknown paths)
 fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, '404.template.html')), clubs));

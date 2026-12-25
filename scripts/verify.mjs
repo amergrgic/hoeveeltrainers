@@ -126,7 +126,10 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
       check(html.includes(`../icons/favicon-${slug}.svg`) && html.includes(`../icons/apple-touch-${slug}.png`), `${p}: club icon links missing`);
-      check(html.includes('../fonts/fonts.css') && !html.includes('fonts.googleapis'), `${p}: fonts not self-hosted`);
+      check(html.includes("url('../fonts/barlow-400-latin.woff2')") && html.includes('@font-face') && !html.includes('fonts.googleapis'), `${p}: inline @font-face missing`);
+      check(!html.includes('fonts.css" rel="stylesheet"'), `${p}: fonts.css still loaded as separate stylesheet`);
+      check(html.includes('<style>') && html.includes('--paper:') && html.includes('.coach{'), `${p}: CSS minification broke styles`);
+      check(!/<style>[\s\S]*?\/\*/.test(html), `${p}: CSS comments left in output`);
       check(existsSync(path.join(ROOT, `dist/icons/favicon-${slug}.svg`)) && existsSync(path.join(ROOT, `dist/icons/apple-touch-${slug}.png`)), `${p}: club icon files missing`);
       const exp = EXPECT[slug];
       if (exp) {
@@ -184,7 +187,9 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     for (const u of urls) check(existsSync(path.join(ROOT, 'dist/fonts', u)), `missing font file ${u}`);
     check(fcss.includes("font-family: 'Barlow Condensed'") && fcss.includes("font-family: 'Barlow'"), 'fonts.css families missing');
   }
-  check(read('dist/index.html').includes('fonts/fonts.css') && read('dist/404.html').includes('/fonts/fonts.css'), 'pages missing fonts.css link');
+  check(read('dist/index.html').includes("url('fonts/barlow-400-latin.woff2')"), 'hub missing inline @font-face');
+  check(read('dist/404.html').includes("url('/fonts/barlow-400-latin.woff2')"), '404 missing inline @font-face');
+  check(read('dist/privacy/index.html').includes("url('../fonts/barlow-400-latin.woff2')"), 'privacy missing inline @font-face');
   if (existsSync(path.join(ROOT, 'dist/site.webmanifest'))) {
     try {
       const mf = JSON.parse(read('dist/site.webmanifest'));
