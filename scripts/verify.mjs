@@ -117,7 +117,7 @@ check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing
 check(existsSync(path.join(ROOT, 'scripts/expected.json')), 'scripts/expected.json missing');
 check(existsSync(path.join(ROOT, '.github/workflows/sync.yml')), 'sync workflow missing');
 check(existsSync(path.join(ROOT, '.github/workflows/freshness.yml')), 'freshness workflow missing');
-for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening')", "track('verhaal')", "track('delen')", "track('verhaal-delen')", "track('delen-kopie')", "track('delen-' + $(id).getAttribute('data-net'))"]) {
+for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening', calcProps)", "track('verhaal')", "track('delen')", "track('verhaal-delen')", "track('delen-kopie')", "track('delen-' + $(id).getAttribute('data-net'))"]) {
   check(tpl.includes(marker), `page template missing analytics event ${marker}`);
 }
 
@@ -141,6 +141,7 @@ if (existsSync(path.join(ROOT, 'dist'))) {
           const appSrc = read(`dist/${appM[1]}`);
           try { new vm.Script(appSrc); } catch (e) { fail.push(`${p}: ${appM[1]} syntax error: ${e.message}`); }
           check(appSrc.includes('var CLUB = window.CLUB;'), `${p}: app.js does not read window.CLUB`);
+          check(appSrc.includes('cohortBand(') && appSrc.includes('countBand(') && appSrc.includes("mode: isCompare ? 'compare' : 'single'"), `${p}: app.js missing coarse Umami event bands`);
           check(!appSrc.includes('{{'), `${p}: app.js has unresolved tokens`);
         }
       }
@@ -236,7 +237,7 @@ if (existsSync(path.join(ROOT, 'dist'))) {
   check(existsSync(path.join(ROOT, 'dist/privacy/index.html')), 'missing built page dist/privacy/index.html');
   if (existsSync(path.join(ROOT, 'dist/privacy/index.html'))) {
     const pv = read('dist/privacy/index.html');
-    check(pv.includes('Privacyverklaring') && pv.includes('geen cookies'), 'privacy page content incomplete');
+    check(pv.includes('Privacyverklaring') && pv.includes('geen cookies') && pv.includes('leeftijdsblok van vijf jaar'), 'privacy page content incomplete');
     check(/<script type="application\/ld\+json">[\s\S]*?Privacyverklaring[\s\S]*?<\/script>/.test(pv), 'privacy page JSON-LD missing');
     check(!pv.includes('data-website-id'), 'privacy page should not load analytics');
   }

@@ -644,12 +644,28 @@
   var lastShare = '';
   var lastView = null;
   var lastTracked = '';
-  function track(name) {
+  function track(name, props) {
     try {
       if (window.umami && typeof window.umami.track === 'function') {
-        window.umami.track(name + '-' + CLUB.slug, { club: CLUB.slug });
+        var data = { club: CLUB.slug };
+        if (props) for (var k in props) if (Object.prototype.hasOwnProperty.call(props, k)) data[k] = props[k];
+        window.umami.track(name + '-' + CLUB.slug, data);
       }
     } catch (e) {}
+  }
+
+  // Coarse, non-identifying bands for anonymous Umami events: 5-year birth cohort and
+  // 10-wide result bands. Exact dates, full birth years and names are never sent.
+  function cohortBand(ymd) {
+    var y = parseInt(String(ymd).slice(0, 4), 10);
+    if (!y) return '';
+    var start = Math.floor(y / 5) * 5;
+    return start + '-' + (start + 4);
+  }
+  function countBand(n) {
+    if (n >= 50) return '50+';
+    var start = Math.floor(n / 10) * 10;
+    return start + '-' + (start + 9);
   }
 
   function ageAt(olderYMD, youngerYMD) {
@@ -964,7 +980,21 @@
                  born: born, bornB: bornB, runs: runs, runsB: runsB, span: span, fromM: fromU, axisLeft: axisLeft, axisRight: axisRight };
     $('storyBtn').disabled = !isLife;
     var trackKey = isCompare ? val + '|' + val2 : (isLife ? val : '');
-    if (trackKey && trackKey !== lastTracked) { lastTracked = trackKey; track(isCompare ? 'vergelijking' : 'berekening'); }
+    if (trackKey && trackKey !== lastTracked) {
+      lastTracked = trackKey;
+      var calcProps = { mode: isCompare ? 'compare' : 'single' };
+      if (isLife && val) {
+        calcProps.cohort = cohortBand(val);
+        calcProps.count = countBand(peeps.length);
+        calcProps.periods = countBand(spells.length);
+      }
+      if (isCompare) {
+        calcProps.cohort2 = cohortBand(val2);
+        calcProps.count2 = countBand(peepsB.length);
+        calcProps.periods2 = countBand(spellsB.length);
+      }
+      track(isCompare ? 'vergelijking' : 'berekening', calcProps);
+    }
     try {
       var u = new URL(location.href);
       if (isLife) u.searchParams.set('born', val); else u.searchParams.delete('born');
