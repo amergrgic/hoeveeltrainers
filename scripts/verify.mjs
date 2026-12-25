@@ -1,83 +1,134 @@
 #!/usr/bin/env node
-// Sanity checks for the single-file page. No dependencies; run: node scripts/verify.mjs
-import { readFileSync } from 'node:fs';
+// Data + template checks. No dependencies; run: node scripts/verify.mjs
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = [];
 const check = (cond, msg) => { if (!cond) fail.push(msg); };
+const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 
-// 1. inline script parses
-const script = html.match(/<script>\n([\s\S]*)<\/script>/);
-check(!!script, 'inline <script> block not found');
-if (script) {
-  try { new vm.Script(script[1]); } catch (e) { fail.push('inline JS syntax error: ' + e.message); }
-}
-
-// 2. dataset literal: 72 head-coach periods by 58 distinct men since 1921, sorted, well-formed.
-//    Row shape: [name, person id, start YYYY-MM, end YYYY-MM or null (still in charge), interim]
-const lit = (script ? script[1] : '').match(/var STINTS = (\[[^\n]*\]);/);
-let rows = [];
-if (!lit) fail.push('STINTS literal not found');
-else {
-  try { rows = JSON.parse(lit[1]); } catch (e) { fail.push('STINTS is not valid JSON: ' + e.message); }
-}
-check(rows.length === 72, `expected 72 periods, got ${rows.length}`);
-const pids = new Set(rows.map(r => r[1]));
-const names = new Set(rows.map(r => r[0]));
-check(pids.size === 58, `expected 58 distinct person ids, got ${pids.size}`);
-check(names.size === 58, `expected 58 distinct names, got ${names.size}`);
-const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
-rows.forEach((r, i) => {
-  const ok = Array.isArray(r) && r.length === 5 && typeof r[0] === 'string' &&
-    /^(pe\d+|fh\d+)$/.test(r[1]) && YM.test(r[2]) &&
-    (r[3] === null || (YM.test(r[3]) && r[2] <= r[3])) &&
-    typeof r[4] === 'boolean';
-  check(ok, `row ${i} malformed: ${JSON.stringify(r)}`);
-});
-for (let i = 1; i < rows.length; i++) {
-  check(rows[i][2] >= rows[i - 1][2], `rows not sorted by start at index ${i} (${rows[i][0]})`);
-}
-check(rows[0][0] === 'Bill Julian' && rows[0][2] === '1921-05', `first row should be Bill Julian 1921-05, got ${JSON.stringify(rows[0])}`);
-const interimCount = rows.filter(r => r[4] === true).length;
-check(interimCount === 20, `expected 20 interim/waarnemend periods, got ${interimCount}`);
-const ongoing = rows.filter(r => r[3] === null);
-check(ongoing.length === 1 && ongoing[0][0] === 'Sipke Hulshoff' && ongoing[0][4] === true,
-  `expected one ongoing interim period (Sipke Hulshoff), got ${JSON.stringify(ongoing)}`);
-
-// 3. reference count mirroring the page's rule: a period counts if it overlaps any month
-//    from birth to the fixed peildatum (2026-12); distinct people are grouped by person id.
-const pm = s => { const [y, mo] = s.split('-').map(Number); return y * 12 + mo - 1; };
-const count = (birth, today = '2026-12') => {
-  const b = pm(birth), t = pm(today);
-  const win = rows.filter(r => pm(r[2]) <= t && (r[3] === null || pm(r[3]) >= b));
-  return {
-    people: new Set(win.map(r => r[1])).size,
-    spells: win.length,
-    interim: win.filter(r => r[4] === true).length,
-  };
+// Expected totals + reference counts per club, mirroring the page's rule: a period counts if it
+// overlaps any month from birth to the fixed peildatum (2026-12); people are grouped by person id.
+const EXPECT = {
+  feyenoord: {
+    people: 58, spells: 72, interim: 20, first: ['Bill Julian', '1921-05'], ongoing: ['Sipke Hulshoff', true],
+    refs: [['1921-05-01', 58, 72, 20], ['1950-01-01', 48, 60, 17], ['1970-01-01', 38, 48, 17],
+           ['1990-06-15', 25, 32, 12], ['2000-01-01', 19, 23, 7], ['2020-01-01', 7, 7, 2]],
+  },
+  ajax: {
+    people: 61, spells: 79, interim: 21, first: ['John Kirwan', '1910-09'], ongoing: ['Míchel', false],
+    refs: [['1910-09-01', 61, 79, 21], ['1950-01-01', 52, 67, 20], ['1970-01-01', 42, 52, 19],
+           ['1990-06-15', 28, 30, 10], ['2000-01-01', 25, 27, 10], ['2020-01-01', 10, 11, 5]],
+  },
+  psv: {
+    people: 44, spells: 54, interim: 7, first: ['Kees Mijnders sr.', '1914-07'], ongoing: ['Peter Bosz', false],
+    refs: [['1914-07-01', 44, 54, 7], ['1950-01-01', 34, 43, 7], ['1970-01-01', 23, 31, 7],
+           ['1990-06-15', 19, 25, 7], ['2000-01-01', 15, 18, 6], ['2020-01-01', 5, 5, 2]],
+  },
+  oranje: {
+    people: 45, spells: 63, interim: 11, first: ['Cees van Hasselt', '1905-04'], ongoing: ['Xavi Hernández', false],
+    refs: [['1905-04-01', 45, 63, 11], ['1950-01-01', 31, 46, 7], ['1970-01-01', 24, 37, 7],
+           ['1990-06-15', 15, 21, 3], ['2000-01-01', 12, 16, 2], ['2020-01-01', 5, 6, 1]],
+  },
 };
-const expect = [
-  ['1921-05-01', 58, 72, 20],
-  ['1950-01-01', 48, 60, 17],
-  ['1970-01-01', 38, 48, 17],
-  ['1990-06-15', 25, 32, 12],
-  ['2000-01-01', 19, 23, 7],
-  ['2020-01-01', 7, 7, 2],
-];
-for (const [birth, people, spells, interim] of expect) {
-  const got = count(birth);
-  check(got.people === people && got.spells === spells && got.interim === interim,
-    `count for ${birth}: expected ${people}/${spells}/${interim}, got ${got.people}/${got.spells}/${got.interim}`);
+const FIELDS = ['slug', 'name', 'masthead', 'role', 'rolePlural', 'unit1', 'unit2', 'team', 'since', 'sinceText',
+                'range', 'h1', 'lede', 'title', 'description', 'source', 'storySource', 'cta'];
+const FLAGS = new Set(['halved', 'ajax', 'psv', 'oranje']);
+const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const pm = (s) => { const [y, mo] = s.slice(0, 7).split('-').map(Number); return y * 12 + mo - 1; };
+
+const dataFiles = readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
+check(dataFiles.length >= 4, `expected at least 4 clubs, found ${dataFiles.length}`);
+
+const clubs = {};
+for (const slug of dataFiles) {
+  const club = JSON.parse(read(`data/${slug}.json`));
+  clubs[slug] = club;
+  for (const f of FIELDS) check(typeof club[f] === 'string' && club[f].length > 0, `${slug}: missing field ${f}`);
+  check(club.slug === slug, `${slug}: slug field is "${club.slug}"`);
+  check(club.theme && HEX.test(club.theme.accent) && HEX.test(club.theme.accentDark) && HEX.test(club.theme.accentBright),
+    `${slug}: theme colours malformed`);
+  check(club.theme && FLAGS.has(club.theme.flag), `${slug}: unknown theme.flag "${club.theme && club.theme.flag}"`);
+  check(Array.isArray(club.stints) && club.stints.length > 0, `${slug}: stints missing`);
+  const rows = club.stints || [];
+  const nameById = new Map();
+  rows.forEach((r, i) => {
+    const ok = Array.isArray(r) && r.length === 5 && typeof r[0] === 'string' && r[0].length > 1 &&
+      typeof r[1] === 'string' && /^(pe\d+|fh\d+|[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(r[1]) &&
+      YM.test(r[2]) && (r[3] === null || (YM.test(r[3]) && r[2] <= r[3])) && typeof r[4] === 'boolean';
+    check(ok, `${slug}: row ${i} malformed: ${JSON.stringify(r)}`);
+    if (!ok) return;
+    if (nameById.has(r[1])) check(nameById.get(r[1]) === r[0], `${slug}: id ${r[1]} has two names`);
+    else nameById.set(r[1], r[0]);
+  });
+  for (let i = 1; i < rows.length; i++) {
+    check(rows[i][2] >= rows[i - 1][2], `${slug}: rows not sorted by start at index ${i} (${rows[i][0]})`);
+  }
+  const exp = EXPECT[slug];
+  if (!exp) { fail.push(`${slug}: no expected counts defined in verify.mjs`); continue; }
+  const people = new Set(rows.map((r) => r[1])).size;
+  const interim = rows.filter((r) => r[4] === true).length;
+  check(rows.length === exp.spells, `${slug}: expected ${exp.spells} periods, got ${rows.length}`);
+  check(people === exp.people, `${slug}: expected ${exp.people} distinct people, got ${people}`);
+  check(interim === exp.interim, `${slug}: expected ${exp.interim} interim periods, got ${interim}`);
+  check(rows[0][0] === exp.first[0] && rows[0][2] === exp.first[1],
+    `${slug}: first row should be ${exp.first.join(' ')}, got ${rows[0][0]} ${rows[0][2]}`);
+  const ongoing = rows.filter((r) => r[3] === null);
+  check(ongoing.length === 1 && ongoing[0][0] === exp.ongoing[0] && ongoing[0][4] === exp.ongoing[1],
+    `${slug}: expected one ongoing period (${exp.ongoing[0]}${exp.ongoing[1] ? ', interim' : ''}), got ${JSON.stringify(ongoing)}`);
+  for (const [birth, ep, es, ei] of exp.refs) {
+    const b = pm(birth), t = pm('2026-12');
+    const win = rows.filter((r) => pm(r[2]) <= t && (r[3] === null || pm(r[3]) >= b));
+    const gp = new Set(win.map((r) => r[1])).size, gs = win.length, gi = win.filter((r) => r[4] === true).length;
+    check(gp === ep && gs === es && gi === ei,
+      `${slug}: count for ${birth}: expected ${ep}/${es}/${ei}, got ${gp}/${gs}/${gi}`);
+  }
 }
 
-// 4. key UI markers still present (catches accidental deletion during edits)
-for (const marker of ['id="dob"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'lang="nl"', 'function explainText']) {
-  check(html.includes(marker), `missing marker: ${marker}`);
+// Template checks
+const tpl = read('src/page.template.html');
+check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
+for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}']) {
+  check(tpl.includes(token), `page template missing token ${token}`);
+}
+for (const marker of ['id="dob"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas',
+                      'function explainText', 'function drawFlag', 'lang="nl"']) {
+  check(tpl.includes(marker), `page template missing marker: ${marker}`);
+}
+const script = tpl.match(/<script>\n([\s\S]*)<\/script>/);
+check(!!script, 'inline <script> block not found in template');
+if (script) {
+  try { new vm.Script(script[1].replace('{{CLUB_JSON}}', 'null')); } catch (e) { fail.push('inline JS syntax error: ' + e.message); }
+}
+check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
+
+// Built output checks (only when dist/ exists)
+if (existsSync(path.join(ROOT, 'dist'))) {
+  const hub = read('dist/index.html');
+  check(!hub.includes('{{'), 'dist/index.html has unresolved tokens');
+  for (const slug of dataFiles) {
+    check(hub.includes(`href="/${slug}/"`), `hub is missing a link to /${slug}/`);
+    const p = `dist/${slug}/index.html`;
+    check(existsSync(path.join(ROOT, p)), `missing built page ${p}`);
+    if (existsSync(path.join(ROOT, p))) {
+      const html = read(p);
+      check(!/\{\{[A-Z_]+\}\}/.test(html), `${p}: unresolved tokens`);
+      check(html.includes('var CLUB = '), `${p}: CLUB config not embedded`);
+      check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
+      check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
+    }
+  }
+  const sm = read('dist/sitemap.xml');
+  for (const slug of dataFiles) check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);
 }
 
 if (fail.length) {
   console.error('FAIL\n- ' + fail.join('\n- '));
   process.exit(1);
 }
-console.log(`ok: ${rows.length} periods / ${pids.size} head coaches (${interimCount} interim), inline JS parses, ${expect.length} reference counts match`);
+const summary = dataFiles.map((s) => `${s} ${clubs[s].stints.length}p/${new Set(clubs[s].stints.map((r) => r[1])).size}c`).join(', ');
+console.log(`ok: ${summary}; templates clean, inline JS parses, reference counts match`);

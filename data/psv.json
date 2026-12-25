@@ -1,0 +1,406 @@
+{
+ "slug": "psv",
+ "name": "PSV",
+ "masthead": "PSV Eindhoven",
+ "role": "hoofdtrainer",
+ "rolePlural": "hoofdtrainers",
+ "unit1": "Hoofdtrainers",
+ "unit2": "Periodes",
+ "team": "PSV 1",
+ "since": "1914",
+ "sinceText": "sinds 1914",
+ "range": "1914 — 2026",
+ "h1": "Elke PSV-hoofdtrainer sinds je geboortedag.",
+ "lede": "Eén geboortedatum erin, één aantal eruit. We tellen alle hoofdtrainers van PSV 1 sinds 1914, inclusief interim-trainers en waarnemers. Assistent-trainers en keeperstrainers tellen niet mee.",
+ "title": "PSV-hoofdtrainers sinds je geboortedag | hoeveeltrainers.nl",
+ "description": "Vul je geboortedatum in en zie hoeveel PSV-hoofdtrainers en hoeveel periodes er in jouw leven vallen.",
+ "source": "psv.nl — Voorzitters & Hoofdcoaches (officiële lijst), aangevuld met de Wikipedia-lijst van trainers van PSV (mannen) voor interim-trainers en maanddata. Bijgewerkt op 25 december 2026.",
+ "storySource": "Bron: psv.nl, Wikipedia",
+ "cta": "hoeveeltrainers.nl/psv",
+ "theme": {
+  "accent": "#ED1C24",
+  "accentDark": "#B3121A",
+  "accentBright": "#FF6B62",
+  "flag": "psv"
+ },
+ "stints": [
+  [
+   "Kees Mijnders sr.",
+   "kees-mijnders-sr",
+   "1914-07",
+   "1916-06",
+   false
+  ],
+  [
+   "Wout Buitenweg",
+   "wout-buitenweg",
+   "1916-07",
+   "1921-06",
+   false
+  ],
+  [
+   "Jan Vos",
+   "jan-vos",
+   "1921-07",
+   "1922-06",
+   false
+  ],
+  [
+   "John Leavey",
+   "john-leavey",
+   "1922-07",
+   "1926-06",
+   false
+  ],
+  [
+   "Ben Hoogstede",
+   "ben-hoogstede",
+   "1926-07",
+   "1927-06",
+   false
+  ],
+  [
+   "Ignácz Klein",
+   "ignacz-klein",
+   "1927-07",
+   "1928-06",
+   false
+  ],
+  [
+   "Joop Klein Wentink",
+   "joop-klein-wentink",
+   "1928-07",
+   "1929-06",
+   false
+  ],
+  [
+   "Jack Hall",
+   "jack-hall",
+   "1929-07",
+   "1935-06",
+   false
+  ],
+  [
+   "Sam Wadsworth",
+   "sam-wadsworth",
+   "1935-07",
+   "1938-06",
+   false
+  ],
+  [
+   "Jan van den Broek",
+   "jan-van-den-broek",
+   "1938-07",
+   "1942-06",
+   false
+  ],
+  [
+   "Coen Delsen",
+   "coen-delsen",
+   "1942-07",
+   "1945-06",
+   false
+  ],
+  [
+   "Sam Wadsworth",
+   "sam-wadsworth",
+   "1945-07",
+   "1951-06",
+   false
+  ],
+  [
+   "Harry Topping",
+   "harry-topping",
+   "1951-07",
+   "1952-06",
+   false
+  ],
+  [
+   "Huub de Leeuw",
+   "huub-de-leeuw",
+   "1952-07",
+   "1956-06",
+   false
+  ],
+  [
+   "Ljubiša Broćić",
+   "ljubisa-brocic",
+   "1956-07",
+   "1957-06",
+   false
+  ],
+  [
+   "George Hardwick",
+   "george-hardwick",
+   "1957-07",
+   "1958-06",
+   false
+  ],
+  [
+   "Kees van Dijke",
+   "kees-van-dijke",
+   "1958-07",
+   "1959-06",
+   false
+  ],
+  [
+   "Ljubiša Broćić",
+   "ljubisa-brocic",
+   "1959-07",
+   "1960-04",
+   false
+  ],
+  [
+   "Ad van Tuijl",
+   "ad-van-tuijl",
+   "1960-04",
+   "1960-06",
+   false
+  ],
+  [
+   "Franz Binder",
+   "franz-binder",
+   "1960-07",
+   "1962-06",
+   false
+  ],
+  [
+   "Bram Appel",
+   "bram-appel",
+   "1962-07",
+   "1966-09",
+   false
+  ],
+  [
+   "Milan Nikolić",
+   "milan-nikolic",
+   "1966-09",
+   "1967-12",
+   false
+  ],
+  [
+   "Wim Blokland",
+   "wim-blokland",
+   "1967-12",
+   "1968-06",
+   false
+  ],
+  [
+   "Kurt Linder",
+   "kurt-linder",
+   "1968-07",
+   "1972-06",
+   false
+  ],
+  [
+   "Kees Rijvers",
+   "kees-rijvers",
+   "1972-07",
+   "1980-01",
+   false
+  ],
+  [
+   "Jan Reker",
+   "jan-reker",
+   "1980-01",
+   "1980-06",
+   false
+  ],
+  [
+   "Thijs Libregts",
+   "thijs-libregts",
+   "1980-07",
+   "1983-06",
+   false
+  ],
+  [
+   "Jan Reker",
+   "jan-reker",
+   "1983-07",
+   "1986-06",
+   false
+  ],
+  [
+   "Hans Kraay",
+   "hans-kraay",
+   "1986-07",
+   "1987-03",
+   false
+  ],
+  [
+   "Guus Hiddink",
+   "guus-hiddink",
+   "1987-03",
+   "1990-06",
+   false
+  ],
+  [
+   "Bobby Robson",
+   "bobby-robson",
+   "1990-07",
+   "1992-06",
+   false
+  ],
+  [
+   "Hans Westerhof",
+   "hans-westerhof",
+   "1992-07",
+   "1993-06",
+   false
+  ],
+  [
+   "Aad de Mos",
+   "aad-de-mos",
+   "1993-07",
+   "1994-09",
+   false
+  ],
+  [
+   "Kees Rijvers",
+   "kees-rijvers",
+   "1994-10",
+   "1994-12",
+   true
+  ],
+  [
+   "Dick Advocaat",
+   "dick-advocaat",
+   "1994-12",
+   "1998-06",
+   false
+  ],
+  [
+   "Bobby Robson",
+   "bobby-robson",
+   "1998-07",
+   "1999-06",
+   false
+  ],
+  [
+   "Eric Gerets",
+   "eric-gerets",
+   "1999-07",
+   "2002-06",
+   false
+  ],
+  [
+   "Guus Hiddink",
+   "guus-hiddink",
+   "2002-07",
+   "2006-06",
+   false
+  ],
+  [
+   "Ronald Koeman",
+   "ronald-koeman",
+   "2006-07",
+   "2007-10",
+   false
+  ],
+  [
+   "Jan Wouters",
+   "jan-wouters",
+   "2007-11",
+   "2007-12",
+   true
+  ],
+  [
+   "Sef Vergoossen",
+   "sef-vergoossen",
+   "2008-01",
+   "2008-06",
+   false
+  ],
+  [
+   "Huub Stevens",
+   "huub-stevens",
+   "2008-07",
+   "2009-01",
+   false
+  ],
+  [
+   "Dwight Lodeweges",
+   "dwight-lodeweges",
+   "2009-01",
+   "2009-06",
+   true
+  ],
+  [
+   "Fred Rutten",
+   "fred-rutten",
+   "2009-07",
+   "2012-03",
+   false
+  ],
+  [
+   "Phillip Cocu",
+   "phillip-cocu",
+   "2012-03",
+   "2012-06",
+   true
+  ],
+  [
+   "Dick Advocaat",
+   "dick-advocaat",
+   "2012-07",
+   "2013-06",
+   false
+  ],
+  [
+   "Phillip Cocu",
+   "phillip-cocu",
+   "2013-07",
+   "2018-06",
+   false
+  ],
+  [
+   "Ernest Faber",
+   "ernest-faber",
+   "2014-03",
+   "2014-06",
+   true
+  ],
+  [
+   "Mark van Bommel",
+   "mark-van-bommel",
+   "2018-07",
+   "2019-12",
+   false
+  ],
+  [
+   "Ernest Faber",
+   "ernest-faber",
+   "2019-12",
+   "2020-06",
+   true
+  ],
+  [
+   "Roger Schmidt",
+   "roger-schmidt",
+   "2020-07",
+   "2022-06",
+   false
+  ],
+  [
+   "Ruud van Nistelrooij",
+   "ruud-van-nistelrooij",
+   "2022-07",
+   "2023-05",
+   false
+  ],
+  [
+   "Fred Rutten",
+   "fred-rutten",
+   "2023-05",
+   "2023-06",
+   true
+  ],
+  [
+   "Peter Bosz",
+   "peter-bosz",
+   "2023-07",
+   null,
+   false
+  ]
+ ]
+}

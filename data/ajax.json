@@ -1,0 +1,581 @@
+{
+ "slug": "ajax",
+ "name": "Ajax",
+ "masthead": "AFC Ajax",
+ "role": "hoofdtrainer",
+ "rolePlural": "hoofdtrainers",
+ "unit1": "Hoofdtrainers",
+ "unit2": "Periodes",
+ "team": "Ajax 1",
+ "since": "1910",
+ "sinceText": "sinds 1910",
+ "range": "1910 — 2026",
+ "h1": "Elke Ajax-hoofdtrainer sinds je geboortedag.",
+ "lede": "Eén geboortedatum erin, één aantal eruit. We tellen alle hoofdtrainers van Ajax 1 sinds 1910, inclusief interim-trainers. Assistent-trainers en keeperstrainers tellen niet mee.",
+ "title": "Ajax-hoofdtrainers sinds je geboortedag | hoeveeltrainers.nl",
+ "description": "Vul je geboortedatum in en zie hoeveel Ajax-hoofdtrainers en hoeveel periodes er in jouw leven vallen.",
+ "source": "afc-ajax.info — Trainers van Ajax 1 (eerste en laatste wedstrijd per trainer), met interimmarkeringen en aanvullingen uit de Wikipedia-lijst van trainers van Ajax (mannen) en Transfermarkt. Bijgewerkt op 25 december 2026.",
+ "storySource": "Bron: afc-ajax.info, Wikipedia",
+ "cta": "hoeveeltrainers.nl/ajax",
+ "theme": {
+  "accent": "#D2122E",
+  "accentDark": "#A80E23",
+  "accentBright": "#FF6A72",
+  "flag": "ajax"
+ },
+ "stints": [
+  [
+   "John Kirwan",
+   "john-kirwan",
+   "1910-09",
+   "1914-06",
+   false
+  ],
+  [
+   "Jack Reynolds",
+   "jack-reynolds",
+   "1915-09",
+   "1925-06",
+   false
+  ],
+  [
+   "Harold Rose",
+   "harold-rose",
+   "1925-08",
+   "1926-12",
+   false
+  ],
+  [
+   "Sid Castle",
+   "sid-castle",
+   "1927-01",
+   "1928-05",
+   false
+  ],
+  [
+   "Jack Reynolds",
+   "jack-reynolds",
+   "1928-08",
+   "1940-06",
+   false
+  ],
+  [
+   "Jan Distelbrink",
+   "jan-distelbrink",
+   "1940-06",
+   "1940-06",
+   true
+  ],
+  [
+   "Vilmos Halpern",
+   "vilmos-halpern",
+   "1940-08",
+   "1941-04",
+   false
+  ],
+  [
+   "Wim Volkers",
+   "wim-volkers",
+   "1941-06",
+   "1942-05",
+   false
+  ],
+  [
+   "Arie de Wit sr.",
+   "arie-de-wit-sr",
+   "1941-07",
+   "1942-06",
+   false
+  ],
+  [
+   "Dolf van Kol",
+   "dolf-van-kol",
+   "1942-08",
+   "1945-10",
+   false
+  ],
+  [
+   "Jack Reynolds",
+   "jack-reynolds",
+   "1945-11",
+   "1947-10",
+   false
+  ],
+  [
+   "Robert Smith",
+   "robert-smith",
+   "1947-10",
+   "1948-08",
+   false
+  ],
+  [
+   "Walter Crook",
+   "walter-crook",
+   "1948-09",
+   "1950-06",
+   false
+  ],
+  [
+   "Jack Reynolds",
+   "jack-reynolds",
+   "1950-08",
+   "1950-10",
+   true
+  ],
+  [
+   "Robert Thomson",
+   "robert-thomson",
+   "1950-11",
+   "1952-12",
+   false
+  ],
+  [
+   "Willy Stejskal",
+   "willy-stejskal",
+   "1953-01",
+   "1953-03",
+   false
+  ],
+  [
+   "Karel Kaufman",
+   "karel-kaufman",
+   "1953-01",
+   "1953-03",
+   false
+  ],
+  [
+   "Willy Stejskal",
+   "willy-stejskal",
+   "1953-03",
+   "1953-06",
+   false
+  ],
+  [
+   "Walter Crook",
+   "walter-crook",
+   "1953-08",
+   "1954-05",
+   false
+  ],
+  [
+   "Karl Humenberger",
+   "karl-humenberger",
+   "1954-08",
+   "1959-06",
+   false
+  ],
+  [
+   "Vic Buckingham",
+   "vic-buckingham",
+   "1959-07",
+   "1961-06",
+   false
+  ],
+  [
+   "Keith Spurgeon",
+   "keith-spurgeon",
+   "1961-06",
+   "1962-05",
+   false
+  ],
+  [
+   "Keith Spurgeon",
+   "keith-spurgeon",
+   "1962-05",
+   "1962-05",
+   false
+  ],
+  [
+   "Joseph Gruber",
+   "joseph-gruber",
+   "1962-05",
+   "1962-05",
+   false
+  ],
+  [
+   "Joseph Gruber",
+   "joseph-gruber",
+   "1962-06",
+   "1963-06",
+   false
+  ],
+  [
+   "Jack Rowley",
+   "jack-rowley",
+   "1963-06",
+   "1964-05",
+   false
+  ],
+  [
+   "Vic Buckingham",
+   "vic-buckingham",
+   "1964-08",
+   "1965-01",
+   false
+  ],
+  [
+   "Rinus Michels",
+   "rinus-michels",
+   "1965-01",
+   "1971-06",
+   false
+  ],
+  [
+   "Ștefan Kovács",
+   "stefan-kovacs",
+   "1971-07",
+   "1973-06",
+   false
+  ],
+  [
+   "George Knobel",
+   "george-knobel",
+   "1973-07",
+   "1974-04",
+   false
+  ],
+  [
+   "Bobby Haarms",
+   "bobby-haarms",
+   "1974-04",
+   "1974-05",
+   true
+  ],
+  [
+   "Hans Kraay sr.",
+   "hans-kraay-sr",
+   "1974-08",
+   "1975-08",
+   false
+  ],
+  [
+   "Jan van Daal",
+   "jan-van-daal",
+   "1975-08",
+   "1975-08",
+   true
+  ],
+  [
+   "Rinus Michels",
+   "rinus-michels",
+   "1975-09",
+   "1976-06",
+   false
+  ],
+  [
+   "Tomislav Ivić",
+   "tomislav-ivic",
+   "1976-08",
+   "1978-05",
+   false
+  ],
+  [
+   "Cor Brom",
+   "cor-brom",
+   "1978-08",
+   "1979-09",
+   false
+  ],
+  [
+   "Leo Beenhakker",
+   "leo-beenhakker",
+   "1979-09",
+   "1981-03",
+   false
+  ],
+  [
+   "Aad de Mos",
+   "aad-de-mos",
+   "1981-03",
+   "1981-06",
+   true
+  ],
+  [
+   "Kurt Linder",
+   "kurt-linder",
+   "1981-08",
+   "1982-05",
+   false
+  ],
+  [
+   "Aad de Mos",
+   "aad-de-mos",
+   "1982-08",
+   "1985-05",
+   false
+  ],
+  [
+   "Spitz Kohn",
+   "spitz-kohn",
+   "1985-05",
+   "1985-06",
+   true
+  ],
+  [
+   "Cor van der Hart",
+   "cor-van-der-hart",
+   "1985-05",
+   "1985-06",
+   true
+  ],
+  [
+   "Tonny Bruins Slot",
+   "tonny-bruins-slot",
+   "1985-05",
+   "1985-06",
+   true
+  ],
+  [
+   "Johan Cruijff",
+   "johan-cruijff",
+   "1985-08",
+   "1987-12",
+   false
+  ],
+  [
+   "Spitz Kohn",
+   "spitz-kohn",
+   "1988-01",
+   "1988-05",
+   true
+  ],
+  [
+   "Barry Hulshoff",
+   "barry-hulshoff",
+   "1988-01",
+   "1988-05",
+   true
+  ],
+  [
+   "Bobby Haarms",
+   "bobby-haarms",
+   "1988-01",
+   "1988-05",
+   true
+  ],
+  [
+   "Kurt Linder",
+   "kurt-linder",
+   "1988-08",
+   "1988-09",
+   false
+  ],
+  [
+   "Spitz Kohn",
+   "spitz-kohn",
+   "1988-09",
+   "1989-05",
+   false
+  ],
+  [
+   "Leo Beenhakker",
+   "leo-beenhakker",
+   "1989-08",
+   "1991-09",
+   false
+  ],
+  [
+   "Louis van Gaal",
+   "louis-van-gaal",
+   "1991-10",
+   "1997-06",
+   false
+  ],
+  [
+   "Morten Olsen",
+   "morten-olsen",
+   "1997-08",
+   "1998-12",
+   false
+  ],
+  [
+   "Jan Wouters",
+   "jan-wouters",
+   "1998-12",
+   "2000-03",
+   false
+  ],
+  [
+   "Hans Westerhof",
+   "hans-westerhof",
+   "2000-03",
+   "2000-05",
+   true
+  ],
+  [
+   "Co Adriaanse",
+   "co-adriaanse",
+   "2000-08",
+   "2001-11",
+   false
+  ],
+  [
+   "Ronald Koeman",
+   "ronald-koeman",
+   "2001-12",
+   "2005-02",
+   false
+  ],
+  [
+   "Ruud Krol",
+   "ruud-krol",
+   "2005-02",
+   "2005-03",
+   true
+  ],
+  [
+   "Tonny Bruins Slot",
+   "tonny-bruins-slot",
+   "2005-02",
+   "2005-03",
+   true
+  ],
+  [
+   "Danny Blind",
+   "danny-blind",
+   "2005-03",
+   "2006-05",
+   false
+  ],
+  [
+   "Henk ten Cate",
+   "henk-ten-cate",
+   "2006-08",
+   "2007-10",
+   false
+  ],
+  [
+   "Adrie Koster",
+   "adrie-koster",
+   "2007-10",
+   "2008-05",
+   false
+  ],
+  [
+   "Marco van Basten",
+   "marco-van-basten",
+   "2008-08",
+   "2009-05",
+   false
+  ],
+  [
+   "John van 't Schip",
+   "john-van-t-schip",
+   "2009-05",
+   "2009-05",
+   true
+  ],
+  [
+   "Martin Jol",
+   "martin-jol",
+   "2009-07",
+   "2010-12",
+   false
+  ],
+  [
+   "Frank de Boer",
+   "frank-de-boer",
+   "2010-12",
+   "2016-05",
+   false
+  ],
+  [
+   "Peter Bosz",
+   "peter-bosz",
+   "2016-07",
+   "2017-05",
+   false
+  ],
+  [
+   "Marcel Keizer",
+   "marcel-keizer",
+   "2017-07",
+   "2017-12",
+   false
+  ],
+  [
+   "Michael Reiziger",
+   "michael-reiziger",
+   "2017-12",
+   "2017-12",
+   true
+  ],
+  [
+   "Erik ten Hag",
+   "erik-ten-hag",
+   "2018-01",
+   "2022-05",
+   false
+  ],
+  [
+   "Alfred Schreuder",
+   "alfred-schreuder",
+   "2022-06",
+   "2023-01",
+   false
+  ],
+  [
+   "John Heitinga",
+   "john-heitinga",
+   "2023-01",
+   "2023-05",
+   true
+  ],
+  [
+   "Maurice Steijn",
+   "maurice-steijn",
+   "2023-07",
+   "2023-10",
+   false
+  ],
+  [
+   "Hedwiges Maduro",
+   "hedwiges-maduro",
+   "2023-10",
+   "2023-10",
+   true
+  ],
+  [
+   "John van 't Schip",
+   "john-van-t-schip",
+   "2023-11",
+   "2024-05",
+   true
+  ],
+  [
+   "Francesco Farioli",
+   "francesco-farioli",
+   "2024-07",
+   "2025-05",
+   false
+  ],
+  [
+   "John Heitinga",
+   "john-heitinga",
+   "2025-07",
+   "2025-11",
+   false
+  ],
+  [
+   "Fred Grim",
+   "fred-grim",
+   "2025-11",
+   "2026-03",
+   true
+  ],
+  [
+   "Óscar García",
+   "oscar-garcia",
+   "2026-03",
+   "2026-05",
+   true
+  ],
+  [
+   "Míchel",
+   "michel",
+   "2026-07",
+   null,
+   false
+  ]
+ ]
+}

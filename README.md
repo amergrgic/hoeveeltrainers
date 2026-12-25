@@ -1,69 +1,85 @@
-# Feyenoord head coach counter
+# hoeveeltrainers.nl
 
-Standalone single-file site: enter a date of birth, get the number of Feyenoord head coaches
-(distinct people) and periods in charge that overlap your lifetime, up to today.
+Vul je geboortedatum in en zie hoeveel trainers er tijdens jouw leven langs de lijn stonden — per club, met tijdlijn, namenlijst en een deelbare verhaal-afbeelding (1080 × 1920).
 
-- `index.html` — the whole thing, UI copy in Dutch (`lang="nl"`, nl-NL dates, Dutch month abbreviations).
-  Inline CSS, inline JS, inline dataset (72 head-coach periods by 58 men, 1921-05 → today, of which 20
-  interim or waarnemend). No build step, no dependencies except the Google Fonts stylesheet (falls back
-  to system fonts offline).
-- Data: feyenoordhistorie.nl, "Trainers" — `https://feyenoordhistorie.nl/trainers/` — every head-coach
-  period including interim-trainers and waarnemers (based on the Dutch Wikipedia list of Feyenoord
-  trainers, completed with Delpher newspaper reports), updated 25 Dec 2026. Person ids come from
-  voetbal.com where the person appears there (`pe…`), otherwise `fh…` from feyenoordhistorie.nl.
-  Assistant and goalkeeping coaches are excluded.
-  - Feyenoord's first appointed head coach is Bill Julian (May 1921). 1922–1924 had no fixed trainer.
-  - The 1930–31 players committee (Puck van Heel, Cor van der Velde) is not a single head coach and is
-    not counted.
-  - voetbal.com's Ferenc Molnár (1936–37) is listed as head coach there but is absent from
-    feyenoordhistorie.nl and the Wikipedia list, so he was dropped.
-  - Name aliases: Richard Dombi (feyenoordhistorie.nl/Wikipedia) = "Richard Kohn" on voetbal.com;
-    Hans Kraay = "Hans Kraay sr." on voetbal.com.
-- Row shape: `[name, person id, start YYYY-MM, end YYYY-MM or null (still in charge), interim]`.
-- Counting rule: a period counts if `start <= today` and `end >= birth` (month granularity, inclusive);
-  `end: null` means ongoing. Distinct people are grouped by person id; periods are counted separately;
-  interim/waarnemend periods count and are flagged.
-- URL state: `?born=1990-06-15` renders a shared result directly.
-- Story export: "Als verhaal" draws a 1080×1920 PNG on a canvas (scoreboard, "Geboren onder …" line,
-  year-by-year timeline strip, CTA `amergrgic.com/feyenoord`), previews it in a bottom sheet and offers
-  `Deel` (native share sheet with the PNG file when supported) or `Opslaan` (download). Nothing is
-  uploaded; the image is made in the browser.
+Vier pagina's, één site:
 
-## Viewing it
+| Pagina | Wat | Periodes | Trainers | Sinds |
+| --- | --- | --- | --- | --- |
+| `/feyenoord/` | Feyenoord-hoofdtrainers | 72 | 58 | mei 1921 |
+| `/ajax/` | Ajax-hoofdtrainers | 79 | 61 | 1910 |
+| `/psv/` | PSV-hoofdtrainers | 54 | 44 | 1914 |
+| `/oranje/` | Bondscoaches van het Nederlands elftal | 63 | 45 | 1905 |
 
-- Local: open `index.html`, or `python3 -m http.server 8788 --bind 127.0.0.1 --directory .`
-- Phone on the same Wi-Fi: start the server with `--bind 0.0.0.0` and open `http://<computer-ip>:8788/`.
+De root (`/`) is een clubkiezer. Alles is statisch: geen backend, geen tracking, geen cookies.
 
-## Rules shown to the user
+## Hoe het telt
 
-- All head coaches since May 1921, including interim-trainers and waarnemers, marked `interim`.
-- A coach counts if any month of his period falls between birth and today.
-- A coach in charge on the birth month counts ("BIJ JE GEBOORTE" tag); the callout names him and marks
-  `interim` when applicable.
-- Months are month-precision from the sources, so handover months can list several coaches (July 2011
-  has four); the timeline gives a shared month to the newer coach.
-- Timeline blocks on the page: red/black alternate by coach, striped = a returning coach's later period,
-  grey = month with no head coach on record.
-- The story image's timeline is simplified: one block per calendar year (the coach in charge at year's
-  end), solid blocks alternating red/black, lighter tint = a returning coach's later period.
+- **Periode telt mee** als hij overlapt met een maand tussen je geboorte en vandaag (peildatum = vandaag).
+- **Twee getallen**: het aantal verschillende personen (gegroepeerd op persoon-id) en het aantal periodes. Wie terugkwam voor een tweede termijn, telt één keer als persoon en twee keer als periode.
+- **Interim en waarnemend tellen mee** en zijn gemarkeerd (`· interim`). De vlag per periode komt uit de bron: `(a.i.)` / `(ad interim)` / `interim` / `vervanging`.
+- **Alleen hoofdtrainers / bondscoaches.** Assistent-trainers, keeperstrainers en overige staf tellen niet mee. Spelerscommissies (Feyenoord 1930–31) ook niet.
+- **Maandprecisie.** De bronnen geven maanden (of wedstrijddata die we op maand afronden), dus bij een snelle wisseling kunnen twee trainers dezelfde maand delen. In de tijdlijn gaat zo'n maand naar de nieuwkomer; de telling laat beide periodes meewegen.
+- **Geboren vóór de eerste trainer op de lijst**: dan omvat je leven de hele lijst.
 
-## Checks
+## Databronnen per club
 
-`node scripts/verify.mjs` (no dependencies) validates the inline script parses, the dataset literal is
-well-formed (72 periods, 58 people, 20 interim, sorted, one ongoing period), reference counts
-(people/periods/interim) for six fixed birth dates match, and the main UI markers exist. It runs in CI
-on every push via `.github/workflows/verify.yml`.
+| Club | Bron | Aanvullingen |
+| --- | --- | --- |
+| Feyenoord | [feyenoordhistorie.nl — Trainers](https://feyenoordhistorie.nl/trainers/) | Persoons-id's uit voetbal.com; 1930–31 spelerscommissie eruit; Ferenc Molnár (alleen voetbal.com) niet opgenomen |
+| Ajax | [afc-ajax.info — Trainers van Ajax 1](https://www.afc-ajax.info/nl/overzicht/trainers) (eerste en laatste wedstrijd per trainer, dus maandprecies) | Interimmarkeringen uit de [Wikipedia-lijst](https://nl.wikipedia.org/wiki/Lijst_van_trainers_van_Ajax_(mannen)); `Jan Distelbrink` (1940-06, interim) en `Arie de Wit sr.` (1941/42) uit Wikipedia + Transfermarkt (staan niet in afc-ajax.info) |
+| PSV | [psv.nl — Voorzitters & Hoofdcoaches](https://www.psv.nl/club/historie/voorzitters-hoofdcoaches) (officiële lijst, maandniveau) | [Wikipedia-lijst](https://nl.wikipedia.org/wiki/Lijst_van_trainers_van_PSV_(mannen)) voor interimmarkeringen (Rijvers 1994, Wouters 2007, Lodeweges 2009, Cocu 2012, Faber 2014 en 2019, Rutten 2023), exacte maanden waar Wikipedia die geeft (Appel tot sep 1966, Nikolić vanaf sep 1966, Broćić tot apr 1960, De Mos tot sep 1994) en de twee ontbrekende caretakers (`Ad van Tuijl` apr–jun 1960, `Ernest Faber` mrt–jun 2014) |
+| Oranje | [Wikipedia — Lijst van coaches van het Nederlands voetbalelftal (mannen)](https://nl.wikipedia.org/wiki/Lijst_van_coaches_van_het_Nederlands_voetbalelftal_(mannen)) | Interim/waarnemend = `interim` of `vervanging` in de opmerkingen (11 periodes) |
 
-## Updating the data
+Spellingverschillen zijn genormaliseerd (bijv. PSV: `Kees Mijnders sr.`, `John Leavey`, `Kees van Dijke`, `Ljubiša Broćić`, `Milan Nikolić`, `Eric Gerets`, `Ignácz Klein`, `George Hardwick`). Elke pagina vermeldt zijn eigen bron onderaan; werk data bij in `data/<club>.json` en draai `node scripts/verify.mjs`.
 
-The dataset is the single `var STINTS = [...]` line in `index.html`: `[name, person id, start YYYY-MM,
-end YYYY-MM or null, interim]`, sorted by start. Source of truth is
-`https://feyenoordhistorie.nl/trainers/` (each period is labelled "Hoofdtrainer", "Interim-trainer" or
-"Waarnemend trainer"; "zomer YYYY" maps to YYYY-07 as a start and YYYY-06 as an end; "heden" means
-`end: null`). voetbal.com answers plain `curl` with 403, so pull pages in a browser (or an extraction tool) and edit the literal by hand. Then run `node scripts/verify.mjs` and update its
-reference counts if a new coach changed them.
+## Datastructuur
 
-## Repo
+`data/<club>.json`: config (naam, rol, thema, bron, teksten) + `stints`. Elke stint is
 
-GitHub repo: https://github.com/amergrgic/feyenoordtrainers.
-MIT licensed, see `LICENSE`. Open points are tracked in the repo's issues.
+```json
+["Naam", "persoon-id", "YYYY-MM", "YYYY-MM of null (nog actief)", false]
+```
+
+De lijst staat gesorteerd op startdatum; de laatste regel heeft `null` als eind (de huidige trainer).
+
+## Structuur van de repo
+
+```
+data/                    per club: config + periodes
+src/page.template.html   de clubpagina (tokens + {{CLUB_JSON}})
+src/hub.template.html    de clubkiezer op /
+src/assets/              favicon + og-afbeeldingen (1200×630)
+scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, sitemap, robots, 404)
+scripts/verify.mjs       datacontroles, tellingen en templatechecks
+dist/                    buildoutput (niet in git)
+```
+
+## Lokaal draaien
+
+```sh
+node scripts/verify.mjs
+node scripts/build.mjs
+python3 -m http.server 8791 --directory dist   # http://127.0.0.1:8791/
+```
+
+Statusteksten delen via `?born=YYYY-MM-DD`, bijv. `/ajax/?born=1990-06-15`.
+
+## Publiceren
+
+- **GitHub Pages** via Actions (`.github/workflows/pages.yml`): elke push naar `main` draait `verify` + `build` en publiceert `dist/`.
+- **Domein**: `hoeveeltrainers.nl` (apex) met `www` → apex. DNS bij de registrar:
+  - `A` voor `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+  - `AAAA` voor `@`: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+  - `CNAME` voor `www`: `amergrgic.github.io`
+- Custom domain en *Enforce HTTPS* staan in de Pages-instellingen van de repo.
+
+## Een club toevoegen
+
+1. Maak `data/<slug>.json` met dezelfde velden als de bestaande clubs (config + `stints`).
+2. Zet de verwachte totalen en referentie-aantallen in `scripts/verify.mjs`.
+3. Maak `src/assets/og/<slug>.png` (1200×630) en draai `verify` + `build`.
+
+## licentie
+
+MIT — zie `LICENSE`.
