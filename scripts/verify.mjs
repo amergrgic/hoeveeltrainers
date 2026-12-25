@@ -101,7 +101,7 @@ check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still conta
 for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
-for (const marker of ['id="dob"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas',
+for (const marker of ['id="dob"', 'id="dobField"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas',
                       'function explainText', 'function drawFlag', 'lang="nl"']) {
   check(tpl.includes(marker), `page template missing marker: ${marker}`);
 }

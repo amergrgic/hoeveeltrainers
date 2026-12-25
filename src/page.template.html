@@ -67,18 +67,18 @@
 
   /* date field */
   .field{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;
-    min-height:76px;padding:11px 56px 12px 16px;background:var(--white);border:2px solid var(--ink);
-    border-radius:3px;cursor:pointer;transition:background .15s,border-color .15s}
+    width:100%;min-height:76px;padding:11px 56px 12px 16px;background:var(--white);border:2px solid var(--ink);
+    border-radius:3px;cursor:pointer;transition:background .15s,border-color .15s;
+    font-family:inherit;font-size:inherit;color:inherit;text-align:left;
+    -webkit-appearance:none;appearance:none}
   .field:active{background:#fff}
-  .field:focus-within{outline:3px solid var(--red);outline-offset:2px}
+  .field:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   .field-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   .field-value{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.05;letter-spacing:.005em;color:var(--ink)}
   .field-value.is-empty{color:var(--muted);font-weight:500}
   .field::after{content:"";position:absolute;right:22px;top:50%;width:10px;height:10px;
     border-right:2.5px solid var(--red);border-bottom:2.5px solid var(--red);
     transform:translateY(-75%) rotate(45deg)}
-  .field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
-    border:0;padding:0;margin:0;font-size:16px;-webkit-appearance:none;appearance:none}
   .hint{margin:10px 2px 0;font-family:var(--mono);font-size:12px;line-height:1.5;letter-spacing:.01em}
   .hint--error{color:var(--red-dark)}
   .hint--note{color:var(--muted)}
@@ -111,6 +111,17 @@
   .share-btn[disabled]{opacity:.36;cursor:default}
   .share-btn--primary{background:var(--red);border-color:var(--red);color:#fff}
   .share-btn--primary:active{background:var(--red-dark)}
+
+  /* date picker sheet */
+  .date-grid{display:grid;grid-template-columns:1fr 1.45fr 1.15fr;gap:10px;margin-top:2px}
+  .sel{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .sel-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .sel select{width:100%;min-height:52px;padding:0 28px 0 10px;border:2px solid var(--ink);border-radius:2px;
+    background:var(--white);color:var(--ink);font-family:var(--display);font-weight:600;font-size:22px;line-height:1.1;
+    -webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2316130F' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;background-size:10px 6px}
+  .sel select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 
   /* story image sheet */
   .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -219,11 +230,11 @@
   <h1>{{H1}}</h1>
   <p class="lede">{{LEDE}}</p>
 
-  <label class="field" for="dob">
+  <button class="field" id="dobField" type="button" aria-haspopup="dialog" aria-controls="dateSheet">
     <span class="field-label">Geboortedatum</span>
     <span class="field-value is-empty" id="dobDisplay">Kies je geboortedatum</span>
-    <input id="dob" type="date" name="dob" min="1900-01-01" autocomplete="bday">
-  </label>
+  </button>
+  <input id="dob" type="hidden" name="dob" value="">
   <p class="hint" id="hint" hidden></p>
 
   <section class="score" aria-label="Uitslag">
@@ -282,6 +293,25 @@
   </footer>
 
 </main>
+<div class="sheet" id="dateSheet" hidden>
+  <div class="sheet-back" id="dateBack"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="dateTitle">
+    <div class="sheet-head">
+      <span class="mono" id="dateTitle">Kies je geboortedatum</span>
+      <button class="sheet-close" id="dateClose" type="button" aria-label="Sluiten">×</button>
+    </div>
+    <div class="date-grid">
+      <label class="sel"><span class="sel-label">Dag</span><select id="selDay" aria-label="Dag"></select></label>
+      <label class="sel"><span class="sel-label">Maand</span><select id="selMonth" aria-label="Maand"></select></label>
+      <label class="sel"><span class="sel-label">Jaar</span><select id="selYear" aria-label="Jaar"></select></label>
+    </div>
+    <p class="hint hint--error" id="dateHint" hidden></p>
+    <div class="sheet-actions">
+      <button class="btn btn--primary" id="dateOk" type="button" disabled>Klaar</button>
+      <button class="btn btn--ghost" id="dateCancel" type="button">Annuleren</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-back" id="sheetBack"></div>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -351,24 +381,82 @@
   }
 
   var input = $('dob');
-  input.max = TODAY_YMD;
 
-  // Open the native date picker on click in every browser. Chrome/Safari do this on their own,
-  // but Firefox (and Zen) only focus an <input type="date"> on a plain click and wait for the
-  // calendar icon; the input is transparent and stretched over the whole field, so without this
-  // the field looks dead on Firefox desktop.
-  input.addEventListener('click', function () {
-    if (typeof input.showPicker === 'function') {
-      try { input.showPicker(); } catch (e) {}
+  // Own date picker (dag / maand / jaar) instead of the native <input type="date"> popup.
+  // Firefox/Zen's native popup wants a month/year pick before the day grid and behaves
+  // differently per browser; three <select>s work the same everywhere (dropdowns on desktop,
+  // native wheels on phones) and fit the design.
+  var MONTH_NAMES = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  var MIN_YEAR = 1900, MAX_YEAR = now.getFullYear();
+  var selDay = $('selDay'), selMonth = $('selMonth'), selYear = $('selYear');
+  var dateSheet = $('dateSheet'), dateHint = $('dateHint'), dateOk = $('dateOk');
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  function fillSelect(sel, items) {
+    sel.innerHTML = '';
+    items.forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it[0]; o.textContent = it[1];
+      sel.appendChild(o);
+    });
+  }
+  fillSelect(selMonth, [['', 'Kies']].concat(MONTH_NAMES.map(function (n, i) { return [pad2(i + 1), n]; })));
+  var yearItems = [['', 'Kies']];
+  for (var yy = MAX_YEAR; yy >= MIN_YEAR; yy--) yearItems.push([String(yy), String(yy)]);
+  fillSelect(selYear, yearItems);
+
+  function syncDays() {
+    var m = selMonth.value, y = selYear.value;
+    var max = m ? daysInMonth(y ? +y : 2024, +m) : 31;
+    var cur = selDay.value;
+    var items = [['', 'Kies']];
+    for (var d = 1; d <= max; d++) items.push([pad2(d), String(d)]);
+    fillSelect(selDay, items);
+    selDay.value = cur && +cur <= max ? cur : '';
+  }
+  function updateOk() {
+    var d = selDay.value, m = selMonth.value, y = selYear.value;
+    var msg = '';
+    if (d && m && y) {
+      if (y + '-' + m + '-' + d > TODAY_YMD) msg = 'Die datum ligt in de toekomst — kies vandaag of een eerdere datum.';
+      dateOk.disabled = !!msg;
+    } else {
+      dateOk.disabled = true;
     }
-  });
-  input.addEventListener('keydown', function (e) {
-    if ((e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) &&
-        typeof input.showPicker === 'function') {
-      e.preventDefault();
-      try { input.showPicker(); } catch (err) {}
+    dateHint.hidden = !msg;
+    dateHint.textContent = msg;
+  }
+  function openDate() {
+    var v = input.value;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      selYear.value = v.slice(0, 4); selMonth.value = v.slice(5, 7);
+      syncDays(); selDay.value = v.slice(8, 10);
+    } else {
+      selYear.value = ''; selMonth.value = ''; syncDays();
     }
+    updateOk();
+    dateSheet.hidden = false;
+    document.body.style.overflow = 'hidden';
+    selDay.focus();
+  }
+  function closeDate() {
+    dateSheet.hidden = true;
+    document.body.style.overflow = '';
+  }
+  $('dobField').addEventListener('click', openDate);
+  selDay.addEventListener('change', updateOk);
+  selMonth.addEventListener('change', function () { syncDays(); updateOk(); });
+  selYear.addEventListener('change', function () { syncDays(); updateOk(); });
+  dateOk.addEventListener('click', function () {
+    if (dateOk.disabled) return;
+    input.value = selYear.value + '-' + selMonth.value + '-' + selDay.value;
+    closeDate();
+    render();
   });
+  $('dateClose').addEventListener('click', closeDate);
+  $('dateBack').addEventListener('click', closeDate);
+  $('dateCancel').addEventListener('click', closeDate);
 
   // the head coach in charge right now = latest spell that has started and not yet ended
   var currentSpell = data.filter(function (s) { return s.startM <= TODAY_M && s.endM >= TODAY_M; })
@@ -825,15 +913,17 @@
   });
   $('sheetClose').addEventListener('click', closeSheet);
   $('sheetBack').addEventListener('click', closeSheet);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!$('sheet').hidden) closeSheet();
+    else if (!dateSheet.hidden) closeDate();
+  });
 
   // init
   try {
     var q = new URLSearchParams(location.search).get('born');
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) input.value = q;
   } catch (e) {}
-  input.addEventListener('input', render);
-  input.addEventListener('change', render);
   render();
 })();
 </script>
