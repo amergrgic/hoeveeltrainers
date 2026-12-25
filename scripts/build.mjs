@@ -67,6 +67,18 @@ const plain = (s) => String(s).replace(/\u00A0/g, ' ');
 
 const SITE_CFG = JSON.parse(read(path.join(DATA_DIR, 'site.json')));
 
+// Content-Security-Policy (meta tag; GitHub Pages cannot send headers). The only external script
+// is the self-hosted Umami tracker; inline scripts must match the per-page sha256 hash.
+const CSP_BASE = "default-src 'self'; script-src 'self' https://analytics.amergrgic.com; " +
+  "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; " +
+  "connect-src 'self' https://analytics.amergrgic.com; manifest-src 'self'; object-src 'none'; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP_NO_SCRIPT = CSP_BASE.replace("script-src 'self' https://analytics.amergrgic.com", "script-src 'none'");
+function cspWithHash(scriptText) {
+  const hash = crypto.createHash('sha256').update(scriptText).digest('base64');
+  return CSP_BASE.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`);
+}
+
 function analyticsTag() {
   const u = SITE_CFG.umami || {};
   if (!u.websiteId) return '';
@@ -264,6 +276,7 @@ function renderClub(template, club, all) {
   const json = JSON.stringify(club).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   html = html.split('{{CLUB_JSON}}').join(json);
   html = html.replace(appMatch[0], `<script src="../${appFile}" defer></script>`);
+  html = html.split('{{CSP}}').join(cspWithHash(`window.CLUB = ${json};`));
   html = html.split('{{ANALYTICS}}').join(analyticsTag());
   const left = html.match(/\{\{[A-Z_]+\}\}/g);
   if (left) throw new Error(`${club.slug}: unresolved tokens ${left.join(', ')}`);
@@ -285,7 +298,7 @@ function renderHub(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return inlineFonts(minifyStyleBlocks(template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag())), 'fonts/');
+  return inlineFonts(minifyStyleBlocks(template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag()).split('{{CSP}}').join(CSP_BASE)), 'fonts/');
 }
 
 function render404(template, all) {
@@ -302,7 +315,7 @@ function render404(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return inlineFonts(minifyStyleBlocks(template.split('{{CLUB_LINKS}}').join(links)), '/fonts/');
+  return inlineFonts(minifyStyleBlocks(template.split('{{CLUB_LINKS}}').join(links).split('{{CSP}}').join(CSP_NO_SCRIPT)), '/fonts/');
 }
 
 const clubs = loadClubs();
@@ -332,7 +345,7 @@ fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 
 // privacy statement (static, no analytics script)
 fs.mkdirSync(path.join(DIST, 'privacy'), { recursive: true });
-fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), inlineFonts(minifyStyleBlocks(read(path.join(SRC_DIR, 'privacy.template.html'))), '../fonts/'));
+fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), inlineFonts(minifyStyleBlocks(read(path.join(SRC_DIR, 'privacy.template.html')).split('{{CSP}}').join(CSP_NO_SCRIPT)), '../fonts/'));
 
 // styled 404 page (GitHub Pages serves dist/404.html for unknown paths)
 fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, '404.template.html')), clubs));

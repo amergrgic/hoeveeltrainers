@@ -2,6 +2,8 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F3EFE4">
@@ -632,7 +634,7 @@
       return '<b>' + esc(s.name) + '</b> <span class="nw">(' + fmtM(s.startM) + dash() + endLabel(s) + (s.interim ? ', interim' : '') + ')</span>';
     });
     var who = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' en ' + parts[parts.length - 1];
-    var poss = label === 'jij' ? 'jouw' : (label === 'de ander' ? 'de geboorte van de ander' : label + "'s");
+    var poss = label === 'jij' ? 'jouw' : (label === 'de ander' ? 'de geboorte van de ander' : esc(label) + "'s");
     return 'Bij ' + poss + ' geboorte ' +
       (parts.length === 1 ? 'was ' + who + ' ' + ROLE + '.' : 'waren ' + who + ' ' + ROLE + 'en.');
   }
@@ -1319,7 +1321,7 @@
       compareFields.hidden = false;
       cmpToggle.textContent = 'Vergelijken met iemand · uitzetten';
       input2.value = q2;
-      if (n2) name2.value = n2.slice(0, 24);
+      if (n2) name2.value = n2.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 24);
     }
   } catch (e) {}
   render();
