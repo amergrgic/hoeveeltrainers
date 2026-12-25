@@ -81,7 +81,7 @@ for (const slug of dataFiles) {
 const tpl = read('src/page.template.html');
 check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
 for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}',
-  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}']) {
+  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}', '{{SLUG}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
 for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
@@ -96,6 +96,8 @@ if (script) {
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
+check(read('src/hub.template.html').includes('site.webmanifest'), 'hub template missing manifest link');
+check(read('src/404.template.html').includes('/apple-touch-icon.png'), '404 template missing apple-touch-icon');
 check(existsSync(path.join(ROOT, 'scripts/freshness.mjs')), 'scripts/freshness.mjs missing');
 check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing');
 check(existsSync(path.join(ROOT, 'scripts/expected.json')), 'scripts/expected.json missing');
@@ -119,6 +121,8 @@ if (existsSync(path.join(ROOT, 'dist'))) {
       check(html.includes('var CLUB = '), `${p}: CLUB config not embedded`);
       check(html.includes(`rel="canonical" href="https://hoeveeltrainers.nl/${slug}/"`), `${p}: canonical wrong`);
       check(html.includes(`https://hoeveeltrainers.nl/og/${slug}.png`), `${p}: og:image wrong`);
+      check(html.includes(`../icons/favicon-${slug}.svg`) && html.includes(`../icons/apple-touch-${slug}.png`), `${p}: club icon links missing`);
+      check(existsSync(path.join(ROOT, `dist/icons/favicon-${slug}.svg`)) && existsSync(path.join(ROOT, `dist/icons/apple-touch-${slug}.png`)), `${p}: club icon files missing`);
       const exp = EXPECT[slug];
       if (exp) {
         check(html.includes('id="faq"') && html.includes('<h3>'), `${p}: static FAQ missing`);
@@ -164,6 +168,16 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     check(!nf.includes('{{'), '404 page has unresolved tokens');
     for (const slug of dataFiles) check(nf.includes(`href="/${slug}/"`), `404 page missing link to /${slug}/`);
   }
+  for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']) {
+    check(existsSync(path.join(ROOT, 'dist', f)), `missing dist/${f}`);
+  }
+  if (existsSync(path.join(ROOT, 'dist/site.webmanifest'))) {
+    try {
+      const mf = JSON.parse(read('dist/site.webmanifest'));
+      check(mf.icons && mf.icons.length === 2 && mf.icons.every((i) => existsSync(path.join(ROOT, 'dist', i.src.replace(/^\//, '')))), 'manifest icons missing');
+    } catch (e) { fail.push('site.webmanifest invalid: ' + e.message); }
+  }
+  check(read('dist/index.html').includes('href="site.webmanifest"') && read('dist/index.html').includes('href="favicon.svg"'), 'hub missing icon links');
   const sm = read('dist/sitemap.xml');
   for (const slug of dataFiles) check(sm.includes(`https://hoeveeltrainers.nl/${slug}/`), `sitemap missing ${slug}`);
   check(sm.includes('https://hoeveeltrainers.nl/privacy/'), 'sitemap missing /privacy/');

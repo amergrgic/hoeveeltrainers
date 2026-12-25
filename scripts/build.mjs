@@ -207,6 +207,7 @@ function renderClub(template, club, all) {
     ROLE: club.role,
     ROLE_PLURAL: club.rolePlural,
     ROLE_TAG: roleTag,
+    SLUG: club.slug,
     SOURCE: club.source,
     MORE: `${others} · <a href="../">alle clubs</a>`,
     NUM_PEOPLE: String(c.people),
@@ -299,9 +300,17 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   '\n</urlset>\n');
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 
-// favicon
-const fav = path.join(SRC_DIR, 'assets', 'favicon.svg');
-if (fs.existsSync(fav)) fs.copyFileSync(fav, path.join(DIST, 'favicon.svg'));
+// favicon, apple-touch icon, web manifest and per-club flag icons
+for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) {
+  const src = path.join(SRC_DIR, 'assets', f);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, f));
+}
+const iconsDir = path.join(SRC_DIR, 'assets', 'icons');
+if (fs.existsSync(iconsDir)) {
+  fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
+  for (const f of fs.readdirSync(iconsDir)) fs.copyFileSync(path.join(iconsDir, f), path.join(DIST, 'icons', f));
+  console.log(`copied ${fs.readdirSync(iconsDir).length} icon assets`);
+}
 
 // static assets (og images)
 const ogDir = path.join(SRC_DIR, 'assets', 'og');
