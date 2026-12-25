@@ -101,6 +101,8 @@ check(tpl.includes('var CLUB = window.CLUB;'), 'page template: app script must r
 check(tpl.includes('esc(label) + "\'s"'), 'page template: bornSentence must escape the comparison name');
 check(tpl.includes('http-equiv="Content-Security-Policy"'), 'page template missing CSP meta');
 check(tpl.includes('name="referrer"'), 'page template missing referrer meta');
+check(read('src/hub.template.html').includes('{{JSONLD}}'), 'hub template missing {{JSONLD}}');
+check(read('src/privacy.template.html').includes('{{JSONLD}}'), 'privacy template missing {{JSONLD}}');
 check(read('src/hub.template.html').includes('{{CARDS}}'), 'hub template missing {{CARDS}}');
 check(read('src/hub.template.html').includes('{{ANALYTICS}}'), 'hub template missing {{ANALYTICS}}');
 check(read('src/404.template.html').includes('{{CLUB_LINKS}}'), '404 template missing {{CLUB_LINKS}}');
@@ -197,10 +199,42 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     }
   }
   check(hubHtml.includes('href="privacy/"'), 'hub is missing a link to the privacy page');
+  const hubLdM = hubHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  check(!!hubLdM, 'hub JSON-LD missing');
+  if (hubLdM) {
+    try {
+      const ld = JSON.parse(hubLdM[1]);
+      const types = (ld['@graph'] || []).map((g) => g['@type']);
+      check(['WebSite', 'WebPage', 'ItemList'].every((t) => types.includes(t)), 'hub JSON-LD types wrong: ' + types);
+      const list = (ld['@graph'] || []).find((g) => g['@type'] === 'ItemList');
+      const urls = list ? list.itemListElement.map((it) => it.url) : [];
+      check(urls.length === dataFiles.length && dataFiles.every((s) => urls.includes(`https://hoeveeltrainers.nl/${s}/`)), 'hub ItemList club URLs wrong');
+    } catch (e) { fail.push('hub JSON-LD invalid: ' + e.message); }
+  }
+  for (const f of ['llms.txt', 'llms-full.txt']) check(existsSync(path.join(ROOT, 'dist', f)), `missing dist/${f}`);
+  if (existsSync(path.join(ROOT, 'dist/llms.txt'))) {
+    const lt = read('dist/llms.txt');
+    check(lt.startsWith('# hoeveeltrainers.nl\n'), 'llms.txt heading wrong');
+    for (const slug of dataFiles) check(lt.includes(`https://hoeveeltrainers.nl/${slug}/`), `llms.txt missing ${slug}`);
+    check(lt.includes('/privacy/') && lt.includes('/llms-full.txt'), 'llms.txt missing links');
+  }
+  if (existsSync(path.join(ROOT, 'dist/llms-full.txt'))) {
+    const lf = read('dist/llms-full.txt');
+    for (const slug of dataFiles) {
+      const c = clubs[slug], e = EXPECT[slug];
+      check(lf.includes(`## ${c.name}`), `llms-full.txt missing ${c.name}`);
+      if (e) {
+        check(lf.includes(`${e.people} verschillende ${c.rolePlural} in ${e.spells} periodes`), `llms-full.txt missing summary for ${slug}`);
+        check(lf.includes(`| ${e.first[0]} |`), `llms-full.txt missing first row for ${slug}`);
+        check(lf.includes(c.stints[c.stints.length - 1][0]), `llms-full.txt missing last coach for ${slug}`);
+      }
+    }
+  }
   check(existsSync(path.join(ROOT, 'dist/privacy/index.html')), 'missing built page dist/privacy/index.html');
   if (existsSync(path.join(ROOT, 'dist/privacy/index.html'))) {
     const pv = read('dist/privacy/index.html');
     check(pv.includes('Privacyverklaring') && pv.includes('geen cookies'), 'privacy page content incomplete');
+    check(/<script type="application\/ld\+json">[\s\S]*?Privacyverklaring[\s\S]*?<\/script>/.test(pv), 'privacy page JSON-LD missing');
     check(!pv.includes('data-website-id'), 'privacy page should not load analytics');
   }
   check(existsSync(path.join(ROOT, 'dist/404.html')), 'missing dist/404.html');

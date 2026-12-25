@@ -48,6 +48,7 @@ function inlineFonts(html, prefix) {
 
 // ---- formatting helpers mirroring the client script (src/page.template.html) ----
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const MONTHS_LONG = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 const NB = '\u00A0';
 const DASH = NB + '–' + NB;
@@ -283,6 +284,99 @@ function renderClub(template, club, all) {
   return { html: inlineFonts(minifyStyleBlocks(html), '../fonts/'), counts: c };
 }
 
+const monthYear = (ym) => { const [y, m] = ym.split('-').map(Number); return MONTHS_LONG[m - 1] + '\u00A0' + y; };
+
+// Hub structured data: WebSite + WebPage + the four club pages as an ItemList.
+function jsonLdHub(all) {
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'hoeveeltrainers.nl',
+        description: 'Hoeveel trainers heb jij meegemaakt? Tel de hoofdtrainers van Feyenoord, Ajax, PSV en Oranje sinds je geboortedag.',
+        inLanguage: 'nl-NL',
+      },
+      {
+        '@type': 'WebPage', '@id': SITE + '/#webpage', url: SITE + '/', name: 'Hoeveel trainers heb jij meegemaakt?',
+        description: 'Kies je club, vul je geboortedatum in en zie hoeveel trainers en periodes er in jouw leven vallen. Feyenoord, Ajax, PSV en Oranje.',
+        inLanguage: 'nl-NL', isPartOf: { '@id': SITE + '/#website' },
+      },
+      {
+        '@type': 'ItemList',
+        itemListElement: all.map((club, i) => {
+          const c = counts(club);
+          return {
+            '@type': 'ListItem', position: i + 1, name: club.name, url: `${SITE}/${club.slug}/`,
+            description: `${c.people} ${club.rolePlural} in ${c.spells} periodes ${club.sinceText}`,
+          };
+        }),
+      },
+    ],
+  };
+  return '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
+}
+
+function jsonLdPrivacy() {
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'WebPage', '@id': SITE + '/privacy/#webpage',
+    url: SITE + '/privacy/', name: 'Privacyverklaring | hoeveeltrainers.nl',
+    description: 'We slaan niets van je op: je geboortedatum blijft in je browser en bezoekstatistieken zijn anoniem en cookieloos.',
+    inLanguage: 'nl-NL', isPartOf: { '@type': 'WebSite', name: 'hoeveeltrainers.nl', url: SITE + '/' },
+  };
+  return '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</script>';
+}
+
+// llms.txt (https://llmstxt.org) + llms-full.txt: Markdown summaries generated from the same data.
+function llmsTxt(all) {
+  const lines = [
+    '# hoeveeltrainers.nl',
+    '',
+    '> Hoeveel trainers heb jij meegemaakt? Kies een Nederlandse club of Oranje, vul je geboortedatum in en zie hoeveel hoofdtrainers en trainersperiodes er sinds je geboortedag in jouw leven vallen.',
+    '',
+    'Onafhankelijke Nederlandse fansite (niet verbonden aan een club of de KNVB), zonder account en zonder opslag van persoonsgegevens. Telregel: een periode telt mee als hij overlapt met een maand vanaf je geboortemaand tot vandaag; interim- en waarnemend trainers tellen mee; spelerscommissies, assistenten en keeperstrainers niet.',
+    '',
+    '## Clubpagina\'s',
+  ];
+  for (const club of all) {
+    const c = counts(club);
+    lines.push(`- [${club.name} — ${club.rolePlural} sinds je geboortedag](${SITE}/${club.slug}/): ${c.people} ${club.rolePlural} in ${c.spells} periodes ${club.sinceText}; met tijdlijn, lijst, vergelijking van twee geboortedata en deelbare verhaal-afbeelding.`);
+  }
+  lines.push('', '## Overig');
+  lines.push(`- [Privacyverklaring](${SITE}/privacy/): geen account, geen cookies, geen opslag; anonieme cookieloze statistieken.`);
+  lines.push(`- [Volledige inhoud als Markdown](${SITE}/llms-full.txt): alle trainersperiodes en veelgestelde vragen per club.`);
+  lines.push('', `Gemaakt door amergrgic.com — https://amergrgic.com`);
+  return lines.join('\n') + '\n';
+}
+
+function llmsFull(all) {
+  const lines = [
+    '# hoeveeltrainers.nl — volledige inhoud',
+    '',
+    '> Hoeveel trainers heb jij meegemaakt?',
+    '',
+    'Kies een club (Feyenoord, Ajax, PSV of Oranje), vul een geboortedatum in en de site telt hoeveel verschillende hoofdtrainers en hoeveel trainersperiodes er overlappen met jouw leven (geboortemaand t/m de peildatum). De site is Nederlands en rekent volledig in de browser; er wordt niets opgeslagen.',
+    '',
+    'Telregel: een periode telt als hij overlapt met een maand vanaf de geboortemaand. Interim-trainers en waarnemers tellen mee; spelerscommissies, assistenten en keeperstrainers niet. Huidige periodes lopen tot de peildatum (' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + ').',
+    '',
+  ];
+  for (const club of all) {
+    const c = counts(club);
+    const model = clubModel(club);
+    const items = faqItems(model);
+    lines.push(`## ${club.name}`, '');
+    lines.push(`${club.masthead}. ${c.people} verschillende ${club.rolePlural} in ${c.spells} periodes ${club.sinceText} (waarvan ${c.interim} interim of waarnemend).`);
+    lines.push('', `### Veelgestelde vragen`, '');
+    for (const it of items) lines.push(`**${plain(it.q)}**`, '', plain(it.a), '');
+    lines.push(`### Alle periodes`, '', '| Trainer | Van | Tot | Interim |', '| --- | --- | --- | --- |');
+    for (const r of club.stints) {
+      lines.push(`| ${r[0].replace(/\|/g, '/')} | ${monthYear(r[2]).replace(/\u00A0/g, ' ')} | ${r[3] === null ? 'heden' : monthYear(r[3]).replace(/\u00A0/g, ' ')} | ${r[4] ? 'ja' : 'nee'} |`);
+    }
+    lines.push('', `Bron: ${club.source}`, '', `Clubpagina: ${SITE}/${club.slug}/`, '');
+  }
+  lines.push('## Over', '', 'Onafhankelijke fansite, niet verbonden aan een club of de KNVB. We slaan geen persoonsgegevens op; zie ' + SITE + '/privacy/. Gemaakt door amergrgic.com — https://amergrgic.com');
+  return lines.join('\n') + '\n';
+}
+
 function renderHub(template, all) {
   const cards = all.map((club) => {
     const c = counts(club);
@@ -298,7 +392,7 @@ function renderHub(template, all) {
       </a>
     </li>`;
   }).join('\n');
-  return inlineFonts(minifyStyleBlocks(template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag()).split('{{CSP}}').join(CSP_BASE)), 'fonts/');
+  return inlineFonts(minifyStyleBlocks(template.split('{{CARDS}}').join(cards).split('{{ANALYTICS}}').join(analyticsTag()).split('{{CSP}}').join(CSP_BASE).split('{{JSONLD}}').join(jsonLdHub(all))), 'fonts/');
 }
 
 function render404(template, all) {
@@ -345,7 +439,7 @@ fs.writeFileSync(path.join(DIST, 'index.html'), renderHub(hubTemplate, clubs));
 
 // privacy statement (static, no analytics script)
 fs.mkdirSync(path.join(DIST, 'privacy'), { recursive: true });
-fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), inlineFonts(minifyStyleBlocks(read(path.join(SRC_DIR, 'privacy.template.html')).split('{{CSP}}').join(CSP_NO_SCRIPT)), '../fonts/'));
+fs.writeFileSync(path.join(DIST, 'privacy', 'index.html'), inlineFonts(minifyStyleBlocks(read(path.join(SRC_DIR, 'privacy.template.html')).split('{{CSP}}').join(CSP_NO_SCRIPT).split('{{JSONLD}}').join(jsonLdPrivacy())), '../fonts/'));
 
 // styled 404 page (GitHub Pages serves dist/404.html for unknown paths)
 fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, '404.template.html')), clubs));
@@ -373,6 +467,10 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   urlEntries.map((e) => `  <url><loc>${e.loc}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}</url>`).join('\n') +
   '\n</urlset>\n');
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+
+// AI-agent discovery (https://llmstxt.org): generated from the data on every build
+fs.writeFileSync(path.join(DIST, 'llms.txt'), llmsTxt(clubs));
+fs.writeFileSync(path.join(DIST, 'llms-full.txt'), llmsFull(clubs));
 
 // favicon, apple-touch icon, web manifest and per-club flag icons
 for (const f of ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) {
