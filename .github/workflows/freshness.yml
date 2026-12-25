@@ -1,0 +1,39 @@
+name: freshness
+
+on:
+  schedule:
+    - cron: '0 8 1 * *' # monthly, 1st at 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run data freshness check
+        id: check
+        run: |
+          set +e
+          node scripts/freshness.mjs > freshness.txt 2>&1
+          code=$?
+          cat freshness.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update data-check issue
+        if: steps.check.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create data-check --color FBCA04 --description "Data-controle nodig" --force >/dev/null 2>&1 || true
+          num=$(gh issue list --label data-check --state open --limit 1 --json number -q '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file freshness.txt
+          else
+            gh issue create --title "Data-controle nodig (automatische melding)" --label data-check --body-file freshness.txt
+          fi

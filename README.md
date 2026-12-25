@@ -32,6 +32,29 @@ Standaard telt de pagina één leven (jouw geboortedatum). Met de link "Vergelij
 - De verhaal-afbeelding heeft een vergelijkingsvariant (twee kolommen, twee tijdlijnbanen, bestandsnaam `<club>-<rol>-<datumA>-vs-<datumB>.png`).
 - Gebeurtenissen: `vergelijking-<club>` (naast `berekening-<club>`).
 
+## SEO / statische inhoud
+
+De clubpagina's worden bij de build al gevuld (zodat crawlers en bezoekers zonder JavaScript de inhoud zien):
+
+- De volledige trainerslijst (`#coaches`) staat als HTML in de pagina; de client-side `render()` vervangt die bij het laden met dezelfde inhoud (of de gefilterde lijst bij een gekozen datum).
+- Koppen, tellingen (`#numPeople`, `#numSpells`, `#explain`, `#footCount`) en de lijsttitel staan al ingevuld voor de "alle trainers"-weergave.
+- Een statische sectie "Veelgestelde vragen" (`#faq`, `src/page.template.html` + `scripts/build.mjs`) met per club vijf vragen/antwoorden die uit de data worden afgeleid (aantal trainers, huidige trainer, eerste trainer, meeste periodes, langste dienstverband).
+- JSON-LD in de `<head>`: `WebPage`, `BreadcrumbList` en `FAQPage` met dezelfde vragen/antwoorden.
+- `dist/404.html` is een gestylede 404-pagina met de vier clubs (GitHub Pages serveert die automatisch voor onbekende paden).
+
+## Data actueel houden
+
+De lopende trainers zijn in de data opgenomen (`end: null`). Zodra een club wisselt, moet `data/<club>.json` bij en de "Bijgewerkt op"-datum in het bronveld omhoog.
+
+- **`node scripts/freshness.mjs`** controleert alle clubs en geeft exit 1 als er actie nodig is:
+  - "Bijgewerkt op"-datum ouder dan 75 dagen;
+  - nieuwe seizoensmaanden (juni–augustus) zonder update sinds 1 juni;
+  - een lopende interim-periode die langer dan 6 maanden duurt (dan is er vermoedelijk een vaste trainer);
+  - ontbrekende of dubbele lopende periode.
+  Met `FRESHNESS_TODAY=2027-08-01 node scripts/freshness.mjs` simuleer je een datum.
+- **`.github/workflows/freshness.yml`** draait dit op de 1e van elke maand (en met de hand via workflow_dispatch). Bij een melding opent of werkt het een GitHub-issue met label `data-check` bij, met de checklist erin.
+- Bijwerken: bronnen per club nalopen (zie "Databronnen per club"), `data/<club>.json` aanpassen, "Bijgewerkt op"-datum ophogen, `node scripts/verify.mjs && node scripts/build.mjs`, committen. `verify.mjs` weigert een bronveld zonder geldige "Bijgewerkt op <datum>."-zin.
+
 ## Privacy
 
 `/privacy/` is een statische privacyverklaring (zonder analytics-script) die uitlegt dat geboortedata en namen alleen in de browser blijven (en in de URL staan om te kunnen delen) en wat de cookieloze Umami-statistieken wel en niet meten. Elke pagina linkt ernaar in de colophon.
@@ -64,9 +87,11 @@ data/                    per club: config + periodes (+ site.json met analytics-
 src/page.template.html   de clubpagina (tokens + {{CLUB_JSON}})
 src/hub.template.html    de clubkiezer op /
 src/privacy.template.html  de privacyverklaring op /privacy/
+src/404.template.html    de 404-pagina (dist/404.html)
 src/assets/              favicon + og-afbeeldingen (1200×630)
-scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, sitemap, robots, 404)
-scripts/verify.mjs       datacontroles, tellingen en templatechecks
+scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots; vult ook de statische SEO-inhoud)
+scripts/verify.mjs       datacontroles, tellingen, template- en buildchecks
+scripts/freshness.mjs    meldt verouderde data (maandelijks via .github/workflows/freshness.yml)
 dist/                    buildoutput (niet in git)
 ```
 
