@@ -8,7 +8,8 @@ var input2 = $('dob2'), name2 = $('name2'), compareFields = $('compareFields'), 
 var MIN_YEAR = 1900, MAX_YEAR = now.getFullYear();
 var selDay = $('selDay'), selMonth = $('selMonth'), selYear = $('selYear');
 var dateSheet = $('dateSheet'), dateHint = $('dateHint'), dateOk = $('dateOk');
-var dateTarget = input;
+var datePanel = dateSheet.querySelector('.sheet-panel');
+var dateTarget = input, dateTrigger = null;
 
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
@@ -48,6 +49,7 @@ function updateOk() {
 }
 function openDate(target) {
   dateTarget = target || input;
+  dateTrigger = dateTarget === input2 ? $('dob2Field') : $('dobField');
   var v = dateTarget.value;
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     selYear.value = v.slice(0, 4); selMonth.value = v.slice(5, 7);
@@ -58,11 +60,15 @@ function openDate(target) {
   updateOk();
   dateSheet.hidden = false;
   document.body.style.overflow = 'hidden';
-  selDay.focus();
+  // Focus the dialog itself, not the day <select>: focusing a select on iOS opens the
+  // native picker immediately, which turned one tap on the field into a day dropdown.
+  if (datePanel) datePanel.focus();
 }
 function closeDate() {
+  if (dateSheet.hidden) return;
   dateSheet.hidden = true;
   document.body.style.overflow = '';
+  if (dateTrigger) dateTrigger.focus();
 }
 $('dobField').addEventListener('click', function () { openDate(input); });
 $('dob2Field').addEventListener('click', function () { openDate(input2); });
