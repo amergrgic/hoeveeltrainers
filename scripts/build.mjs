@@ -4,10 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { DASH, fmtM, durText, endLabelM, spellMonthsM, fullModel, countsOf } from '../src/shared/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
 const SRC_DIR = path.join(ROOT, 'src');
+const APP_DIR = path.join(SRC_DIR, 'app');
 const DIST = path.join(ROOT, 'dist');
 const SITE = 'https://hoeveeltrainers.nl';
 const ORDER = ['feyenoord', 'ajax', 'psv', 'oranje'];
@@ -46,23 +48,12 @@ function inlineFonts(html, prefix) {
   return html.split(link).join(fontFaceStyle(prefix));
 }
 
-// ---- formatting helpers mirroring the client script (src/page.template.html) ----
-const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+// ---- formatting helpers shared with the client (src/shared/core.mjs) ----
 const MONTHS_LONG = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
-const NB = '\u00A0';
-const DASH = NB + '–' + NB;
 const now = new Date();
 const TODAY_M = now.getFullYear() * 12 + now.getMonth();
-const parseM = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + m - 1; };
-const fmtM = (x) => MONTHS[x % 12] + NB + Math.floor(x / 12);
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const durText = (n) => {
-  if (n >= 12) { const y = Math.floor(n / 12), m = n % 12; return y + 'j' + (m ? ' ' + m + 'm' : ''); }
-  return n + 'm';
-};
-const endLabelM = (endM) => (endM > TODAY_M ? 'nu' : fmtM(endM));
-const spellMonthsM = (startM, endM) => Math.min(endM, TODAY_M) - startM + 1;
 const joinNames = (names) => (names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' en ' + names[names.length - 1]);
 const plain = (s) => String(s).replace(/\u00A0/g, ' ');
 
@@ -103,28 +94,15 @@ function loadClubs() {
 }
 
 function counts(club) {
-  const ids = new Set(club.stints.map((r) => r[1]));
-  return { people: ids.size, spells: club.stints.length, interim: club.stints.filter((r) => r[4]).length };
+  return countsOf(club.stints);
 }
 
-// Build-time model of a club, matching computeWindow() in the page script for the "all" view.
+// Build-time model of a club, matching the client window model for the "all" view.
 function clubModel(club) {
-  const rows = club.stints.map((r) => ({
-    name: r[0], pid: r[1], startM: parseM(r[2]), endM: r[3] ? parseM(r[3]) : Infinity, interim: !!r[4],
-  }));
-  rows.sort((a, b) => a.startM - b.startM || (a.endM === b.endM ? 0 : a.endM - b.endM));
-  const persons = [], byPid = {};
-  rows.forEach((s) => {
-    if (!byPid[s.pid]) { byPid[s.pid] = { name: s.name, pid: s.pid, spells: [] }; persons.push(byPid[s.pid]); }
-    s.person = byPid[s.pid];
-    s.spellIndex = byPid[s.pid].spells.length;
-    byPid[s.pid].spells.push(s);
-  });
-  const current = rows.filter((s) => s.startM <= TODAY_M && s.endM >= TODAY_M).sort((a, b) => a.startM - b.startM).pop();
+  const m = fullModel(club.stints, TODAY_M);
   return {
-    club, rows, persons, current,
-    interim: rows.filter((s) => s.interim).length,
-    returning: persons.filter((p) => p.spells.length > 1).length,
+    club, rows: m.rows, persons: m.persons, current: m.current,
+    interim: m.interim, returning: m.returning, spells: m.spells,
   };
 }
 
@@ -146,8 +124,8 @@ function coachesHtml(model) {
     if (model.current && p.pid === model.current.pid) tags.push('<span class="tag tag--now">nu</span>');
     if (p.spells.length > 1) tags.push(`<span class="tag tag--multi">${p.spells.length} periodes</span>`);
     const meta = p.spells.map((s) => {
-      const range = s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + DASH + endLabelM(s.endM);
-      return `<span class="spell">${range} · ${durText(spellMonthsM(s.startM, s.endM))}${s.interim ? ' · interim' : ''}</span>`;
+      const range = s.startM === s.endM ? fmtM(s.startM) : fmtM(s.startM) + DASH + endLabelM(s.endM, TODAY_M);
+      return `<span class="spell">${range} · ${durText(spellMonthsM(s.startM, s.endM, TODAY_M))}${s.interim ? ' · interim' : ''}</span>`;
     }).join('');
     return `<li class="coach"><span class="idx">${('0' + (i + 1)).slice(-2)}</span><div class="name">${escapeHtml(p.name)}</div>` +
       `<div class="tags">${tags.join('')}</div><div class="meta">${meta}</div></li>`;
@@ -162,7 +140,7 @@ function faqItems(model) {
   const topAnswer = top.length === 1
     ? `${top[0]} had ${maxSpells} periodes als ${club.role}.`
     : `${joinNames(top)} hadden elk ${maxSpells} periodes als ${club.role}.`;
-  const longest = rows.slice().sort((a, b) => spellMonthsM(b.startM, b.endM) - spellMonthsM(a.startM, a.endM))[0];
+  const longest = rows.slice().sort((a, b) => spellMonthsM(b.startM, b.endM, TODAY_M) - spellMonthsM(a.startM, a.endM, TODAY_M))[0];
   const items = [
     {
       q: `Hoeveel ${club.rolePlural} heeft ${club.name} gehad?`,
@@ -176,7 +154,7 @@ function faqItems(model) {
     },
     {
       q: `Wie was de eerste ${club.role} van ${club.name}?`,
-      a: `${first.name} was de eerste ${club.role}, van ${fmtM(first.startM)}${DASH}${endLabelM(first.endM)}.`,
+      a: `${first.name} was de eerste ${club.role}, van ${fmtM(first.startM)}${DASH}${endLabelM(first.endM, TODAY_M)}.`,
     },
     {
       q: `Welke ${club.role} had de meeste periodes bij ${club.name}?`,
@@ -184,7 +162,7 @@ function faqItems(model) {
     },
     {
       q: `Wie stond het langst achtereenvolgens als ${club.role} bij ${club.name}?`,
-      a: `${longest.name} (${fmtM(longest.startM)}${DASH}${endLabelM(longest.endM)}, ${durText(spellMonthsM(longest.startM, longest.endM))}).`,
+      a: `${longest.name} (${fmtM(longest.startM)}${DASH}${endLabelM(longest.endM, TODAY_M)}, ${durText(spellMonthsM(longest.startM, longest.endM, TODAY_M))}).`,
     },
   ];
   return items;
@@ -278,7 +256,7 @@ function renderClub(template, club, all) {
   // club config + data for the page script (escape < so the JSON can never close the script tag)
   const json = JSON.stringify(club).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   html = html.split('{{CLUB_JSON}}').join(json);
-  html = html.replace(appMatch[0], `<script src="../${appFile}" defer></script>`);
+  html = html.split('{{APP_SRC}}').join('../' + appFile);
   html = html.split('{{CSP}}').join(cspWithHash(`window.CLUB = ${json};`));
   html = html.split('{{ANALYTICS}}').join(analyticsTag());
   const left = html.match(/\{\{[A-Z_]+\}\}/g);
@@ -417,10 +395,17 @@ function render404(template, all) {
 const clubs = loadClubs();
 const pageTemplate = read(path.join(SRC_DIR, 'page.template.html'));
 const hubTemplate = read(path.join(SRC_DIR, 'hub.template.html'));
+if (!pageTemplate.includes('{{APP_SRC}}')) throw new Error('page template missing {{APP_SRC}} token');
 
-const appMatch = pageTemplate.match(/<script>\n([\s\S]*?)<\/script>/);
-if (!appMatch) throw new Error('app script not found in page template');
-const appSource = minifyJs(appMatch[1]);
+const coreRaw = read(path.join(SRC_DIR, 'shared', 'core.mjs'));
+const coreJs = coreRaw.replace(/^export\s+(?=(?:function|const|let|var|class)\b)/gm, '');
+if (/\b(?:import|export)\s/.test(coreJs)) throw new Error('core.mjs: import/export left after stripping');
+const appParts = fs.readdirSync(APP_DIR).filter((f) => f.endsWith('.js')).sort();
+if (!appParts.length) throw new Error('no app scripts found in src/app');
+const appBundle = "(function () {\n'use strict';\n" +
+  [coreJs].concat(appParts.map((f) => read(path.join(APP_DIR, f)))).join('\n') +
+  "\n})();\n";
+const appSource = minifyJs(appBundle);
 if (!appSource.includes('var CLUB = window.CLUB;')) throw new Error('app script does not read window.CLUB');
 const appHash = crypto.createHash('sha1').update(appSource).digest('hex').slice(0, 8);
 const appFile = `app.${appHash}.js`;
