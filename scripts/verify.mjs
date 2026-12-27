@@ -83,22 +83,20 @@ for (const slug of dataFiles) {
 const tpl = read('src/page.template.html');
 check(!/Feyenoord|feyenoord|hoofdtrainer/i.test(tpl), 'page template still contains club-specific text');
 for (const token of ['{{TITLE}}', '{{CLUB_JSON}}', '{{SOURCE}}', '{{FLAG_CLASS}}', '{{MORE}}', '{{ANALYTICS}}',
-  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}', '{{SLUG}}', '{{CSP}}']) {
+  '{{JSONLD}}', '{{FAQ_HTML}}', '{{COACHES_HTML}}', '{{EXPLAIN_ALL}}', '{{NUM_PEOPLE}}', '{{NUM_SPELLS}}', '{{FOOT_COUNT}}', '{{SLUG}}', '{{CSP}}', '{{APP_SRC}}']) {
   check(tpl.includes(token), `page template missing token ${token}`);
 }
-for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'href="../privacy/"',
-                      'function explainText', 'function drawFlag', 'lang="nl"', 'id="faq"',
-                      'id="shareSheet"', 'id="shWhatsapp"', 'id="shX"', 'id="shFacebook"', 'id="shLinkedin"', 'id="shReddit"', 'id="shTelegram"', 'id="shEmail"', 'id="shareCopy"', 'id="shareNative"', 'function shareLinks']) {
+for (const marker of ['id="dob"', 'id="dobField"', 'id="dob2"', 'id="dob2Field"', 'id="name2"', 'id="cmpToggle"', 'id="compareFields"', 'id="compareGrid"', 'id="cmpLanes"', 'id="laneA"', 'id="laneB"', 'id="dateSheet"', 'id="selDay"', 'id="selMonth"', 'id="selYear"', 'id="dateOk"', 'id="storyBtn"', 'id="sheet"', 'id="shareBtn"', 'href="../privacy/"', 'lang="nl"', 'id="faq"',
+                      'id="shareSheet"', 'id="shWhatsapp"', 'id="shX"', 'id="shFacebook"', 'id="shLinkedin"', 'id="shReddit"', 'id="shTelegram"', 'id="shEmail"', 'id="shareCopy"', 'id="shareNative"']) {
   check(tpl.includes(marker), `page template missing marker: ${marker}`);
 }
-const script = tpl.match(/<script>\n([\s\S]*)<\/script>/);
-check(!!script, 'inline <script> block not found in template');
-if (script) {
-  try { new vm.Script(script[1].replace('{{CLUB_JSON}}', 'null')); } catch (e) { fail.push('inline JS syntax error: ' + e.message); }
-}
 check(tpl.includes('<script>window.CLUB = {{CLUB_JSON}};</script>'), 'page template: CLUB data script missing');
-check(tpl.includes('var CLUB = window.CLUB;'), 'page template: app script must read window.CLUB');
-check(tpl.includes('esc(label) + "\'s"'), 'page template: bornSentence must escape the comparison name');
+check(/<script\b[^>]*\bsrc="{{APP_SRC}}"[^>]*\bdefer\b[^>]*>\s*<\/script>/.test(tpl) ||
+      /<script\b[^>]*\bdefer\b[^>]*\bsrc="{{APP_SRC}}"[^>]*>\s*<\/script>/.test(tpl),
+  'page template: APP_SRC script tag with defer attribute missing');
+const inlineScripts = [...tpl.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter((m) => !/\bsrc=/.test(m[1]));
+check(inlineScripts.length === 1 && inlineScripts[0][2].includes('window.CLUB = {{CLUB_JSON}};'),
+  'page template should contain only the inline CLUB config script (app JS lives in src/app/*.js)');
 check(tpl.includes('http-equiv="Content-Security-Policy"'), 'page template missing CSP meta');
 check(tpl.includes('name="referrer"'), 'page template missing referrer meta');
 check(read('src/hub.template.html').includes('{{JSONLD}}'), 'hub template missing {{JSONLD}}');
@@ -117,8 +115,24 @@ check(existsSync(path.join(ROOT, 'scripts/sync.mjs')), 'scripts/sync.mjs missing
 check(existsSync(path.join(ROOT, 'scripts/expected.json')), 'scripts/expected.json missing');
 check(existsSync(path.join(ROOT, '.github/workflows/sync.yml')), 'sync workflow missing');
 check(existsSync(path.join(ROOT, '.github/workflows/freshness.yml')), 'freshness workflow missing');
+
+// Client app source checks (src/app/*.js concatenated with src/shared/core.mjs by build.mjs)
+const appDir = path.join(ROOT, 'src/app');
+const appFiles = existsSync(appDir) ? readdirSync(appDir).filter((f) => f.endsWith('.js')).sort() : [];
+check(appFiles.length >= 5, `src/app must contain at least 5 JS files, found ${appFiles.length}`);
+const corePath = path.join(ROOT, 'src/shared/core.mjs');
+const coreText = existsSync(corePath) ? readFileSync(corePath, 'utf8') : '';
+check(coreText.length > 0, 'src/shared/core.mjs missing');
+const appText = [coreText].concat(appFiles.map((f) => read(`src/app/${f}`))).join('\n');
+for (const marker of ['var CLUB = window.CLUB;', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'function explainText', 'function drawFlag', 'function shareLinks']) {
+  check(appText.includes(marker), `app source missing marker: ${marker}`);
+}
+for (const name of ['DASH', 'rowsFromStints', 'windowModel', 'fullModel', 'countsOf', 'parseM', 'fmtM', 'durText', 'endLabelM', 'spellMonthsM', 'findCurrentSpell']) {
+  check(new RegExp('export\\s+(?:function|const)\\s+' + name + '\\b').test(coreText), `src/shared/core.mjs missing export ${name}`);
+}
+check(!/\.innerHTML\b/.test(appText), 'app/core source still uses .innerHTML (DOM refactor incomplete)');
 for (const marker of ["track(isCompare ? 'vergelijking' : 'berekening', calcProps)", "track('verhaal')", "track('delen')", "track('verhaal-delen')", "track('delen-kopie')", "track('delen-' + $(id).getAttribute('data-net'))"]) {
-  check(tpl.includes(marker), `page template missing analytics event ${marker}`);
+  check(appText.includes(marker), `app source missing analytics event ${marker}`);
 }
 
 // Built output checks (only when dist/ exists)
@@ -307,4 +321,4 @@ if (fail.length) {
   process.exit(1);
 }
 const summary = dataFiles.map((s) => `${s} ${clubs[s].stints.length}p/${new Set(clubs[s].stints.map((r) => r[1])).size}c`).join(', ');
-console.log(`ok: ${summary}; templates clean, inline JS parses, reference counts match`);
+console.log(`ok: ${summary}; templates clean, app source valid, reference counts match`);

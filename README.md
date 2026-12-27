@@ -79,15 +79,19 @@ De lijst staat gesorteerd op startdatum; de laatste regel heeft `null` als eind 
 
 ## Structuur van de repo
 
+De clientcode staat in losse bestanden onder `src/app/*.js` (gesorteerd op bestandsnaam in de bundle). De pagina bevat alleen nog de inline `window.CLUB`-config en een `<script src="../app.<hash>.js" defer>`-tag (token `{{APP_SRC}}`); `scripts/build.mjs` voegt `src/shared/core.mjs` plus alle `src/app/*.js` samen in een IIFE met `'use strict'` en schrijft die als gehashte `app.<hash>.js`. De pure tel- en formatteerfuncties in `src/shared/core.mjs` (geen DOM, geen imports) worden zowel door de browserclient als door `scripts/build.mjs` (als ESM-import) gebruikt, zodat build en client dezelfde telling en datumnotatie hebben.
+
 ```
 data/                    per club: config + periodes (+ site.json met analytics-config)
-src/page.template.html   de clubpagina (tokens + {{CLUB_JSON}})
+src/page.template.html   de clubpagina (tokens + {{CLUB_JSON}} + {{APP_SRC}})
+src/app/*.js             clientcode in losse scripts (build concateneert ze op bestandsnaam tot app.<hash>.js)
+src/shared/core.mjs      pure tel-/formatteerfuncties zonder DOM, gedeeld door build (ESM-import) en client (in de bundle)
 src/hub.template.html    de clubkiezer op /
 src/privacy.template.html  de privacyverklaring op /privacy/
 src/404.template.html    de 404-pagina (dist/404.html)
 src/assets/              favicon.svg/.ico + apple-touch-icon + site.webmanifest, per-club vlag-iconen in icons/, og-afbeeldingen (1200×630), self-hosted Barlow/Barlow Condensed in fonts/ (latin + latin-ext, gesubset met pyftsubset, OFL; `font-display: block` tegen FOUT-reflow; @font-face wordt in de pagina's geïnlined)
-scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots, app.<hash>.js, llms.txt + llms-full.txt; vult de statische SEO-inhoud en JSON-LD)
-scripts/verify.mjs       datacontroles, tellingen, template- en buildchecks
+scripts/build.mjs        bouwt dist/ (hub, 4 clubpagina's, privacy, 404, sitemap, robots, app.<hash>.js uit core + src/app, llms.txt + llms-full.txt; vult de statische SEO-inhoud en JSON-LD)
+scripts/verify.mjs       datacontroles, tellingen, template-, app- en buildchecks
 scripts/sync.mjs         haalt dagelijks de bronnen op en werkt nieuwe trainers automatisch bij (via .github/workflows/sync.yml)
 scripts/expected.json    verwachte totalen en referentiegeboortedata (herschreven door sync.mjs)
 scripts/freshness.mjs    meldt verouderde data (maandelijks via .github/workflows/freshness.yml)
