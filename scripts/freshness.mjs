@@ -5,10 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MONTHS_FULL_NL } from '../src/shared/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
-const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const MAX_AGE_DAYS = 75;        // "Bijgewerkt op" older than this => review
 const INTERIM_MAX_MONTHS = 6;   // ongoing interim longer than this => probably a permanent coach now
 
@@ -25,7 +25,7 @@ function todayDate() {
 function parseDutchDate(text) {
   const m = text.match(/Bijgewerkt op (\d{1,2}) ([a-z]+) (\d{4})/);
   if (!m) return null;
-  const mi = MONTHS_NL.indexOf(m[2]);
+  const mi = MONTHS_FULL_NL.indexOf(m[2]);
   if (mi === -1) return null;
   return new Date(Date.UTC(+m[3], mi, +m[1]));
 }

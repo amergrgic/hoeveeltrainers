@@ -4,7 +4,7 @@ var ROLE = CLUB.role, ROLE_PL = CLUB.rolePlural, ROLE_TAG = CLUB.name + '-' + CL
 
 var WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 var now = new Date();
-var TODAY_M = now.getFullYear() * 12 + now.getMonth();
+var TODAY_M = peildatumM(now);
 var TODAY_YMD = ymd(now);
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

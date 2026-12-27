@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { DASH, fmtM, durText, endLabelM, spellMonthsM, fullModel, countsOf } from '../src/shared/core.mjs';
+import { DASH, MONTHS_FULL_NL, fmtM, durText, endLabelM, spellMonthsM, fullModel, countsOf, peildatumM, ym } from '../src/shared/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -49,10 +49,9 @@ function inlineFonts(html, prefix) {
 }
 
 // ---- formatting helpers shared with the client (src/shared/core.mjs) ----
-const MONTHS_LONG = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 const now = new Date();
-const TODAY_M = now.getFullYear() * 12 + now.getMonth();
+const TODAY_M = peildatumM(now);
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const joinNames = (names) => (names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' en ' + names[names.length - 1]);
 const plain = (s) => String(s).replace(/\u00A0/g, ' ');
@@ -264,7 +263,7 @@ function renderClub(template, club, all) {
   return { html: inlineFonts(minifyStyleBlocks(html), '../fonts/'), counts: c };
 }
 
-const monthYear = (ym) => { const [y, m] = ym.split('-').map(Number); return MONTHS_LONG[m - 1] + '\u00A0' + y; };
+const monthYear = (s) => { const [y, m] = s.split('-').map(Number); return MONTHS_FULL_NL[m - 1] + '\u00A0' + y; };
 
 // Hub structured data: WebSite + WebPage + the four club pages as an ItemList.
 function jsonLdHub(all) {
@@ -336,7 +335,7 @@ function llmsFull(all) {
     '',
     'Kies een club (Feyenoord, Ajax, PSV of Oranje), vul een geboortedatum in en de site telt hoeveel verschillende hoofdtrainers en hoeveel trainersperiodes er overlappen met jouw leven (geboortemaand t/m de peildatum). De site is Nederlands en rekent volledig in de browser; er wordt niets opgeslagen.',
     '',
-    'Telregel: een periode telt als hij overlapt met een maand vanaf de geboortemaand. Interim-trainers en waarnemers tellen mee; spelerscommissies, assistenten en keeperstrainers niet. Huidige periodes lopen tot de peildatum (' + now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + ').',
+    'Telregel: een periode telt als hij overlapt met een maand vanaf de geboortemaand. Interim-trainers en waarnemers tellen mee; spelerscommissies, assistenten en keeperstrainers niet. Huidige periodes lopen tot de peildatum (' + ym(now.getFullYear(), now.getMonth() + 1) + ').',
     '',
   ];
   for (const club of all) {
@@ -434,11 +433,10 @@ fs.writeFileSync(path.join(DIST, '404.html'), render404(read(path.join(SRC_DIR, 
 // sitemap + robots
 // lastmod comes from each club's "Bijgewerkt op <datum>." line in its source field (bumped by
 // scripts/sync.mjs when the data changes), so it reflects real content changes, not the build date.
-const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 function lastmodFromSource(source) {
   const m = String(source || '').match(/Bijgewerkt op (\d{1,2}) ([a-z]+) (\d{4})/);
   if (!m) return null;
-  const mi = MONTHS_FULL.indexOf(m[2]);
+  const mi = MONTHS_FULL_NL.indexOf(m[2]);
   if (mi === -1) return null;
   return `${m[3]}-${String(mi + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`;
 }

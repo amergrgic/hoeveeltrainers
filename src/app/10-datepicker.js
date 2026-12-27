@@ -5,7 +5,6 @@ var input2 = $('dob2'), name2 = $('name2'), compareFields = $('compareFields'), 
 // Firefox/Zen's native popup wants a month/year pick before the day grid and behaves
 // differently per browser; three <select>s work the same everywhere (dropdowns on desktop,
 // native wheels on phones) and fit the design.
-var MONTH_NAMES = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 var MIN_YEAR = 1900, MAX_YEAR = now.getFullYear();
 var selDay = $('selDay'), selMonth = $('selMonth'), selYear = $('selYear');
 var dateSheet = $('dateSheet'), dateHint = $('dateHint'), dateOk = $('dateOk');
@@ -21,7 +20,7 @@ function fillSelect(sel, items) {
     sel.appendChild(o);
   });
 }
-fillSelect(selMonth, [['', 'Kies']].concat(MONTH_NAMES.map(function (n, i) { return [pad2(i + 1), n]; })));
+fillSelect(selMonth, [['', 'Kies']].concat(MONTHS_FULL_NL.map(function (n, i) { return [pad2(i + 1), n]; })));
 var yearItems = [['', 'Kies']];
 for (var yy = MAX_YEAR; yy >= MIN_YEAR; yy--) yearItems.push([String(yy), String(yy)]);
 fillSelect(selYear, yearItems);
