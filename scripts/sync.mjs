@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MONTHS_FULL_NL, MONTHS_SHORT_NL, parseM, peildatumM, ym } from '../src/shared/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -29,13 +30,9 @@ const HEADERS = { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', '
 
 const now = new Date();
 const TODAY_UTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-const MONTHS_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-const MONTH_INDEX = {
-  januari: 1, februari: 2, maart: 3, april: 4, mei: 5, juni: 6, juli: 7, augustus: 8, september: 9, oktober: 10, november: 11, december: 12,
-  jan: 1, feb: 2, mrt: 3, apr: 4, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, nov: 11, dec: 12,
-};
-
-const ym = (y, m) => `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
+const MONTH_INDEX = {};
+MONTHS_FULL_NL.forEach((n, i) => { MONTH_INDEX[n] = i + 1; });
+MONTHS_SHORT_NL.forEach((n, i) => { MONTH_INDEX[n] = i + 1; });
 
 const NAMED_ENTITIES = {
   nbsp: ' ', ndash: '\u2013', mdash: '\u2014', quot: '"', apos: "'", lt: '<', gt: '>', amp: '&',
@@ -54,7 +51,7 @@ function decodeHtml(s) {
 const stripTags = (s) => decodeHtml(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const normName = (n) => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const slugify = (n) => normName(n).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'trainer';
-const dutchDate = (d) => `${d.getUTCDate()} ${MONTHS_FULL[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+const dutchDate = (d) => `${d.getUTCDate()} ${MONTHS_FULL_NL[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
 function fixture(name) {
   if (!FIXTURES) return null;
@@ -381,12 +378,11 @@ function applyReport(club, report) {
 
 function expectedFor(club, refBirths) {
   const rows = club.stints;
-  const pm = (s) => { const [y, m] = s.slice(0, 7).split('-').map(Number); return y * 12 + m - 1; };
-  const t = pm('2026-12'); // same fixed peildatum as scripts/verify.mjs
+  const t = peildatumM();
   const ongoing = rows.filter((r) => r[3] === null);
   const refs = refBirths.map((birth) => {
-    const b = pm(birth);
-    const win = rows.filter((r) => pm(r[2]) <= t && (r[3] === null || pm(r[3]) >= b));
+    const b = parseM(birth);
+    const win = rows.filter((r) => parseM(r[2]) <= t && (r[3] === null || parseM(r[3]) >= b));
     return [birth, new Set(win.map((r) => r[1])).size, win.length, win.filter((r) => r[4] === true).length];
   });
   return {

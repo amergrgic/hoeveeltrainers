@@ -1,12 +1,23 @@
 export const DASH = '\u00A0\u2013\u00A0';
+export const MONTHS_SHORT_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+export const MONTHS_FULL_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 export function parseM(s) {
   var p = s.split('-');
   return (+p[0]) * 12 + (+p[1]) - 1;
 }
 
+export function ym(y, m) {
+  return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0');
+}
+
+export function peildatumM(now) {
+  var d = now || new Date();
+  return d.getFullYear() * 12 + d.getMonth();
+}
+
 export function fmtM(x, months, nbsp) {
-  var m = months || ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  var m = months || MONTHS_SHORT_NL;
   var nb = nbsp == null ? '\u00A0' : nbsp;
   return m[x % 12] + nb + Math.floor(x / 12);
 }

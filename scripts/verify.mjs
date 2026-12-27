@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
+import { MONTHS_FULL_NL, parseM, peildatumM } from '../src/shared/core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = [];
@@ -13,14 +14,14 @@ const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 
 // Expected totals + reference counts per club live in scripts/expected.json (rewritten by
 // scripts/sync.mjs when the automatic coach sync appends a new period). Rule: a period counts if it
-// overlaps any month from birth to the fixed peildatum (2026-12); people are grouped by person id.
+// overlaps any month from birth to the current peildatum (today's month, shared via core.peildatumM);
+// people are grouped by person id.
 const EXPECT = JSON.parse(read('scripts/expected.json'));
 const FIELDS = ['slug', 'name', 'masthead', 'role', 'rolePlural', 'unit1', 'unit2', 'team', 'since', 'sinceText',
                 'range', 'h1', 'lede', 'title', 'description', 'source', 'storySource', 'cta'];
 const FLAGS = new Set(['halved', 'ajax', 'psv', 'oranje']);
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
-const pm = (s) => { const [y, mo] = s.slice(0, 7).split('-').map(Number); return y * 12 + mo - 1; };
 
 const dataFiles = readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.json') && f !== 'site.json').map((f) => f.replace(/\.json$/, ''));
 const siteCfg = JSON.parse(read('data/site.json'));
@@ -41,7 +42,7 @@ for (const slug of dataFiles) {
     `${slug}: theme colours malformed`);
   check(club.theme && FLAGS.has(club.theme.flag), `${slug}: unknown theme.flag "${club.theme && club.theme.flag}"`);
   check(Array.isArray(club.stints) && club.stints.length > 0, `${slug}: stints missing`);
-  check(/Bijgewerkt op \d{1,2} (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december) \d{4}\./.test(club.source),
+  check(new RegExp('Bijgewerkt op \\d{1,2} (' + MONTHS_FULL_NL.join('|') + ') \\d{4}\\.').test(club.source),
     `${slug}: source must contain "Bijgewerkt op <datum>." (used by scripts/freshness.mjs)`);
   const rows = club.stints || [];
   const nameById = new Map();
@@ -71,8 +72,8 @@ for (const slug of dataFiles) {
   check(ongoing.length === 1 && ongoing[0][0] === exp.ongoing[0] && ongoing[0][4] === exp.ongoing[1],
     `${slug}: expected one ongoing period (${exp.ongoing[0]}${exp.ongoing[1] ? ', interim' : ''}), got ${JSON.stringify(ongoing)}`);
   for (const [birth, ep, es, ei] of exp.refs) {
-    const b = pm(birth), t = pm('2026-12');
-    const win = rows.filter((r) => pm(r[2]) <= t && (r[3] === null || pm(r[3]) >= b));
+    const b = parseM(birth), t = peildatumM();
+    const win = rows.filter((r) => parseM(r[2]) <= t && (r[3] === null || parseM(r[3]) >= b));
     const gp = new Set(win.map((r) => r[1])).size, gs = win.length, gi = win.filter((r) => r[4] === true).length;
     check(gp === ep && gs === es && gi === ei,
       `${slug}: count for ${birth}: expected ${ep}/${es}/${ei}, got ${gp}/${gs}/${gi}`);
@@ -127,7 +128,7 @@ const appText = [coreText].concat(appFiles.map((f) => read(`src/app/${f}`))).joi
 for (const marker of ['var CLUB = window.CLUB;', 'function renderStoryCanvas', 'function renderCompareCanvas', 'function compareFacts', 'function buildLane', 'function explainText', 'function drawFlag', 'function shareLinks']) {
   check(appText.includes(marker), `app source missing marker: ${marker}`);
 }
-for (const name of ['DASH', 'rowsFromStints', 'windowModel', 'fullModel', 'countsOf', 'parseM', 'fmtM', 'durText', 'endLabelM', 'spellMonthsM', 'findCurrentSpell']) {
+for (const name of ['DASH', 'MONTHS_SHORT_NL', 'MONTHS_FULL_NL', 'rowsFromStints', 'windowModel', 'fullModel', 'countsOf', 'parseM', 'ym', 'peildatumM', 'fmtM', 'durText', 'endLabelM', 'spellMonthsM', 'findCurrentSpell']) {
   check(new RegExp('export\\s+(?:function|const)\\s+' + name + '\\b').test(coreText), `src/shared/core.mjs missing export ${name}`);
 }
 check(!/\.innerHTML\b/.test(appText), 'app/core source still uses .innerHTML (DOM refactor incomplete)');
@@ -294,10 +295,9 @@ if (existsSync(path.join(ROOT, 'dist'))) {
     check(!c.includes('frame-ancestors'), `${label} CSP must not include frame-ancestors in meta`);
   }
   const sm = read('dist/sitemap.xml');
-  const MNL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   const srcDate = (src) => {
     const m = String(src || '').match(/Bijgewerkt op (\d{1,2}) ([a-z]+) (\d{4})/);
-    const mi = m ? MNL.indexOf(m[2]) : -1;
+    const mi = m ? MONTHS_FULL_NL.indexOf(m[2]) : -1;
     return m && mi !== -1 ? `${m[3]}-${String(mi + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : null;
   };
   const lm = [];
